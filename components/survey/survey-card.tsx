@@ -26,8 +26,8 @@ interface SurveyCardProps {
 export function SurveyCard({ survey, onDelete }: SurveyCardProps) {
   return (
     <Card className="p-6">
-      <h2 className="text-xl font-semibold mb-2">{survey.title}</h2>
-      <p className="text-muted-foreground mb-4">{survey.description}</p>
+      <h2 className="text-xl font-semibold mb-2">{survey.draft.title || "Untitled survey"}</h2>
+      <p className="text-muted-foreground mb-4">{survey.draft.description}</p>
       <div className="flex gap-2 flex-wrap">
         <Button variant="outline" size="sm" asChild>
           <Link href={`/edit/${survey.id}`}>

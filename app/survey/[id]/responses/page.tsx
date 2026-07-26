@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getSurveyById, getSurveyResponses } from "@/lib/survey";
-import type { Survey, SurveyResponse } from "@/types/survey";
+import type { Answer, Survey, SurveyResponse } from "@/types/survey";
 import { ArrowLeft } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
@@ -43,8 +43,12 @@ function SurveyResponses() {
     notFound();
   }
 
-  const formatAnswer = (questionId: string, value: string | string[]) => {
-    const question = survey.questions.find((q) => q.id === questionId);
+  // Results read the published snapshot — the version respondents actually
+  // answered — falling back to the draft for a survey never published.
+  const content = survey.published ?? survey.draft;
+
+  const formatAnswer = (questionId: string, value: Answer["value"]) => {
+    const question = content.questions.find((q) => q.id === questionId);
     if (!question) return String(value);
 
     if (Array.isArray(value)) {
@@ -69,7 +73,7 @@ function SurveyResponses() {
             </Link>
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">{survey.title} - Responses</h1>
+            <h1 className="text-3xl font-bold">{content.title} - Responses</h1>
             <p className="text-muted-foreground">
               {responses.length} total {responses.length === 1 ? "response" : "responses"}
             </p>
@@ -95,7 +99,7 @@ function SurveyResponses() {
                   })}
                 </div>
                 <div className="space-y-4">
-                  {survey.questions.map((question) => {
+                  {content.questions.map((question) => {
                     const answer = response.answers.find((a) => a.questionId === question.id);
                     return (
                       <div key={question.id}>

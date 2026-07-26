@@ -40,6 +40,22 @@ function SurveyPreview() {
     notFound();
   }
 
+  // The invariant: respondents only ever read the published snapshot.
+  const content = survey.published;
+  if (!content) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="max-w-3xl mx-auto">
+          <h1 className="text-3xl font-bold mb-2">This survey isn&apos;t accepting responses</h1>
+          <p className="text-muted-foreground">
+            The author hasn&apos;t published it yet, so there&apos;s nothing to answer here. Check
+            back once they share the link.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const handleShare = () => {
     const link = generateShareableLink(survey!.id);
     navigator.clipboard.writeText(link);
@@ -48,7 +64,7 @@ function SurveyPreview() {
 
   const handleSubmit = () => {
     // Validate required questions
-    const unansweredRequired = survey.questions
+    const unansweredRequired = content.questions
       .filter((q) => q.required)
       .filter((q) => !answers[q.id]);
 
@@ -81,8 +97,8 @@ function SurveyPreview() {
       <div className="max-w-3xl mx-auto">
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold mb-2">{survey.title}</h1>
-            <p className="text-muted-foreground">{survey.description}</p>
+            <h1 className="text-3xl font-bold mb-2">{content.title}</h1>
+            <p className="text-muted-foreground">{content.description}</p>
           </div>
           <Button onClick={handleShare}>
             <Share2 className="mr-2 h-4 w-4" />
@@ -91,7 +107,7 @@ function SurveyPreview() {
         </div>
 
         <div className="space-y-6">
-          {survey.questions.map((question) => (
+          {content.questions.map((question) => (
             <QuestionDisplay
               key={question.id}
               question={question}
