@@ -1,8 +1,10 @@
 import "./globals.css";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Instrument_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "next-themes";
+import { CommandPalette } from "@/components/command-palette";
 
 const display = Instrument_Sans({
   subsets: ["latin"],
@@ -34,6 +36,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           disableTransitionOnChange
         >
           {children}
+          {/* Renders nothing until ⌘K, but reads the router — keep it out of
+              the layout's prerender path. */}
+          <Suspense fallback={null}>
+            <CommandPalette />
+          </Suspense>
           <Toaster richColors />
         </ThemeProvider>
       </body>
