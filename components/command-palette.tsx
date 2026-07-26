@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { TYPE_OPTIONS } from "@/components/builder/question-card";
+import { Shortcut } from "@/components/shortcut";
 import {
   CommandDialog,
   CommandEmpty,
@@ -14,6 +15,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { getBuilderActions, subscribeToBuilderActions } from "@/lib/builder-actions";
+import { SHORTCUTS } from "@/lib/shortcuts";
 import { createDraftSurvey, getSurveys } from "@/lib/survey";
 import type { Survey } from "@/types/survey";
 
@@ -73,11 +75,15 @@ export function CommandPalette() {
             <CommandGroup heading="This survey">
               <CommandItem onSelect={() => run(builder.publish)}>
                 {builderState.primaryLabel}
-                <CommandShortcut>⌘↩</CommandShortcut>
+                <CommandShortcut>
+                  <Shortcut keys={SHORTCUTS.publish} />
+                </CommandShortcut>
               </CommandItem>
               <CommandItem onSelect={() => run(builder.togglePreview)}>
                 Toggle Edit / Preview
-                <CommandShortcut>⌘P</CommandShortcut>
+                <CommandShortcut>
+                  <Shortcut keys={SHORTCUTS.togglePreview} />
+                </CommandShortcut>
               </CommandItem>
               <CommandItem onSelect={() => run(builder.openResults)}>Open Results</CommandItem>
               {builderState.canShare && (

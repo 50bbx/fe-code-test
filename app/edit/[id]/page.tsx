@@ -24,6 +24,7 @@ import { QuestionCard, seedOptions, TYPE_OPTIONS } from "@/components/builder/qu
 import { DiscardDialog, UpdateDialog } from "@/components/builder/publish-dialogs";
 import { useBuilder } from "@/components/builder/use-builder";
 import { Segmented } from "@/components/segmented";
+import { Shortcut, ShortcutTooltip } from "@/components/shortcut";
 import { ShareDialog } from "@/components/share-dialog";
 import { SiteHeader } from "@/components/site-header";
 import { BuilderSkeleton } from "@/components/skeletons";
@@ -33,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import { setBuilderActions } from "@/lib/builder-actions";
 import { changeList, unpublishedEditsLabel } from "@/lib/diff";
 import { pluralize, relativeTime } from "@/lib/format";
+import { SHORTCUTS } from "@/lib/shortcuts";
 import { getErrorsByQuestionId, validateSurvey, TITLE_ANCHOR } from "@/lib/validation";
 import type { DisplayMode, Question, QuestionType } from "@/types/survey";
 
@@ -367,46 +369,54 @@ function Builder() {
   return (
     <>
       <SiteHeader crumb={draft.title || "Untitled survey"}>
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
           {savedLabel}
         </span>
         <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-9 w-9"
-            title="Undo (⌘Z)"
-            aria-label="Undo"
-            disabled={!isEditing || !canUndo}
-            onClick={undo}
-          >
-            <Undo2 className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-9 w-9"
-            title="Redo (⇧⌘Z)"
-            aria-label="Redo"
-            disabled={!isEditing || !canRedo}
-            onClick={redo}
-          >
-            <Redo2 className="h-3.5 w-3.5" />
-          </Button>
+          <ShortcutTooltip label="Undo" keys={SHORTCUTS.undo}>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9"
+              aria-label="Undo"
+              disabled={!isEditing || !canUndo}
+              onClick={undo}
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+            </Button>
+          </ShortcutTooltip>
+          <ShortcutTooltip label="Redo" keys={SHORTCUTS.redo}>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-9 w-9"
+              aria-label="Redo"
+              disabled={!isEditing || !canRedo}
+              onClick={redo}
+            >
+              <Redo2 className="h-3.5 w-3.5" />
+            </Button>
+          </ShortcutTooltip>
         </div>
-        <Segmented
-          label="Builder mode"
-          value={mode}
-          onChange={switchMode}
-          options={[
-            { value: "edit", label: "Edit" },
-            { value: "preview", label: "Preview" },
-          ]}
-        />
-        <Button onClick={handlePublish} title={`${primaryLabel} ⌘↩`}>
-          {primaryLabel}
-        </Button>
+        {/* ponytail: hidden on phones — the sticky bottom bar already carries the
+            mode toggle and the primary action, so up here they only add rows. */}
+        <div className="hidden sm:block">
+          <Segmented
+            label="Builder mode"
+            value={mode}
+            onChange={switchMode}
+            options={[
+              { value: "edit", label: "Edit" },
+              { value: "preview", label: "Preview" },
+            ]}
+          />
+        </div>
+        <ShortcutTooltip label={primaryLabel} keys={SHORTCUTS.publish}>
+          <Button className="hidden sm:inline-flex" onClick={handlePublish}>
+            {primaryLabel}
+          </Button>
+        </ShortcutTooltip>
       </SiteHeader>
 
       <main className="mx-auto max-w-[820px] px-6 pt-10 pb-32 md:px-8">
@@ -498,8 +508,10 @@ function Builder() {
             </div>
 
             <div className="mt-10">
-              <div className="mb-3 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+              <div className="mb-3 flex items-center gap-3 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
                 Add a question
+                {/* No single button owns this one — it focuses the row. */}
+                <Shortcut keys={SHORTCUTS.addQuestion} className="normal-case" />
               </div>
               <div ref={addRow} className="flex flex-wrap gap-2">
                 {TYPE_OPTIONS.map((option) => (
@@ -566,16 +578,14 @@ function Builder() {
               Discard changes
             </Button>
           )}
-          <Button
-            variant="outline"
-            onClick={() => switchMode(isEditing ? "preview" : "edit")}
-            title="Toggle preview ⌘P"
-          >
-            {isEditing ? "Preview" : "Back to editing"}
-          </Button>
-          <Button onClick={handlePublish} title={`${primaryLabel} ⌘↩`}>
-            {primaryLabel}
-          </Button>
+          <ShortcutTooltip label="Toggle Edit / Preview" keys={SHORTCUTS.togglePreview}>
+            <Button variant="outline" onClick={() => switchMode(isEditing ? "preview" : "edit")}>
+              {isEditing ? "Preview" : "Back to editing"}
+            </Button>
+          </ShortcutTooltip>
+          <ShortcutTooltip label={primaryLabel} keys={SHORTCUTS.publish}>
+            <Button onClick={handlePublish}>{primaryLabel}</Button>
+          </ShortcutTooltip>
         </div>
       </div>
 

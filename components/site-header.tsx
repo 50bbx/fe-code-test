@@ -24,7 +24,9 @@ export function SiteHeader({ crumb, children }: { crumb?: string; children?: Rea
             title would push the actions off the row instead of giving way. */}
         {crumb ? <Crumb text={crumb} /> : <div className="flex-1" />}
 
-        <div className="flex shrink-0 items-center gap-3">
+        {/* ponytail: wraps instead of shrink-0 — on a phone the builder's actions
+            are wider than the viewport and would otherwise run off the row. */}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
           <ThemeToggle />
           {children}
         </div>
