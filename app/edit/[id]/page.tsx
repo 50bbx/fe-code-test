@@ -516,7 +516,7 @@ function Builder() {
           >
             {isEditing ? "Preview" : "Back to editing"}
           </Button>
-          <Button onClick={handlePublish} className={issues.length > 0 ? "opacity-55" : undefined}>
+          <Button onClick={handlePublish} title={`${primaryLabel} ⌘↩`}>
             {primaryLabel}
           </Button>
         </div>
