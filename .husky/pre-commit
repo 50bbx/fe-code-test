@@ -1,7 +1,1 @@
-# ponytail: formats staged files, then re-stages them. A partially staged file
-# (git add -p) gets its unstaged edits swept in too — add lint-staged if that bites.
-staged=$(git diff --cached --name-only --diff-filter=ACMR -z)
-[ -z "$staged" ] && exit 0
-
-printf '%s' "$staged" | xargs -0 npx oxfmt
-printf '%s' "$staged" | xargs -0 git add
+lint-staged
