@@ -22,11 +22,14 @@ export function SurveyForm({
   content,
   preview = false,
   authorPeek,
+  headingId,
   submitHint,
   onSubmit,
 }: {
   content: SurveyContent;
   preview?: boolean;
+  /** Set so the builder can move focus here when switching to Preview. */
+  headingId?: string;
   /** Set when the author opened the live link from inside the app. */
   authorPeek?: { exitHref: string };
   submitHint?: string;
@@ -154,7 +157,11 @@ export function SurveyForm({
       )}
 
       <div className="mt-10 mb-10">
-        <h1 className="text-[clamp(26px,3.6vw,36px)] font-medium text-pretty">
+        <h1
+          id={headingId}
+          tabIndex={headingId ? -1 : undefined}
+          className="text-[clamp(26px,3.6vw,36px)] font-medium text-pretty outline-hidden"
+        >
           {content.title || "Untitled survey"}
         </h1>
         {content.description && (

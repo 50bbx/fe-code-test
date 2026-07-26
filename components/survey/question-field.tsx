@@ -218,6 +218,12 @@ function QuestionInput({
                   value={star}
                   checked={rating === star}
                   onChange={() => onChange(star)}
+                  onKeyDown={(event) => {
+                    // Digits jump straight to a score; arrows come free with radios.
+                    if (!/^[1-5]$/.test(event.key)) return;
+                    event.preventDefault();
+                    onChange(Number(event.key));
+                  }}
                   className="sr-only peer"
                 />
                 <span className="sr-only">{`${star} out of 5`}</span>
