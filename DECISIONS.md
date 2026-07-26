@@ -178,26 +178,7 @@ a judgement call:
 
 ---
 
-## 7. Bugs the process caught
-
-Three worth recording, because each was found by a different mechanism:
-
-- **A survey published with a blank option row was permanently "dirty".** Dirty
-  detection compared the raw draft against the snapshot, but publishing strips
-  blank rows — so the two could never match again. The diff now compares through
-  the same projection publishing applies. Found by writing the change-list tests.
-- **The delete dialog read "2 responseswill be removed" in the browser** while
-  the unit test asserting that exact sentence passed. SWC trims the leading space
-  of a multi-line JSX text chunk that follows an expression; esbuild, which
-  Vitest uses, keeps it. Found by an end-to-end test, and a reminder that jsdom
-  cannot see this whole class of defect.
-- **The command palette blocked the builder route from prerendering.** It reads
-  the router from the root layout, which under Cache Components makes the entire
-  page dynamic. Found by the production build, not by any test.
-
----
-
-## 8. If I had more time
+## 7. If I had more time
 
 - Persist undo history across reloads, and extend it to cover publishing.
 - Tighten the design fidelity of the builder header and the density scale.
