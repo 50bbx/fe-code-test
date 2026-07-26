@@ -246,9 +246,12 @@ change. Plus the test suite and toolchain described above.
 - Response filtering and cross-tabs on the Results page.
 - A real backend. Every honesty caveat in the product exists because there
   isn't one.
+  - Optimistic updates
+  - SSR
 - Address edge cases:
   - Sonnet toast clashes with the undo redo and it is persisted with navigation
   - Error handling is there but could be better
   - No error is actually displayed when trying to save a survey without any question
 - Add the ability to put a live survey back to draft
 - Improve and polish the mobile layout. App is usable, needs some love.
+- Improve the UI of actions on the SurveyCard
