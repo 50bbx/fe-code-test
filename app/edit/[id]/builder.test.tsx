@@ -487,7 +487,7 @@ describe("publish and update flow", () => {
     await user.type(screen.getByLabelText("Survey title"), " v2");
 
     expect(screen.getByText("Live · 1 unpublished edit")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Update live version" })[0]).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Update" })[0]).toBeInTheDocument();
   });
 
   it("clears the chip when the edit is undone", async () => {
@@ -508,7 +508,7 @@ describe("publish and update flow", () => {
     render(<BuilderPage />);
     await user.type(screen.getByLabelText("Survey title"), " v2");
 
-    await user.click(screen.getAllByRole("button", { name: "Update live version" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Update" })[0]!);
 
     expect(await screen.findByText("Publish these changes?")).toBeInTheDocument();
     expect(screen.getByText("Title changed")).toBeInTheDocument();
@@ -520,7 +520,7 @@ describe("publish and update flow", () => {
     publishedSurvey();
     render(<BuilderPage />);
     await user.type(screen.getByLabelText("Survey title"), " v2");
-    await user.click(screen.getAllByRole("button", { name: "Update live version" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Update" })[0]!);
 
     await user.click(await screen.findByRole("button", { name: "Keep editing" }));
 
@@ -533,10 +533,10 @@ describe("publish and update flow", () => {
     publishedSurvey();
     render(<BuilderPage />);
     await user.type(screen.getByLabelText("Survey title"), " v2");
-    await user.click(screen.getAllByRole("button", { name: "Update live version" })[0]!);
+    await user.click(screen.getAllByRole("button", { name: "Update" })[0]!);
 
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Update live version" }));
+    await user.click(within(dialog).getByRole("button", { name: "Update" }));
 
     expect(getSurveyById("s1")?.published?.title).toBe("Team pulse v2");
     expect(screen.getByText("Live", { exact: true })).toBeInTheDocument();

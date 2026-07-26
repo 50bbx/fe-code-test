@@ -150,10 +150,10 @@ test("the invariant: edits stay in the draft until Update", async ({ page }) => 
   await expect(page.getByText("Reworded question")).toHaveCount(0);
 
   await page.goto("/edit/draft-1");
-  await page.getByRole("button", { name: "Update live version" }).first().click();
+  await page.getByRole("button", { name: "Update" }).first().click();
   await expect(page.getByText("Publish these changes?")).toBeVisible();
   await expect(page.getByText("Edited question “Reworded question”")).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Update live version" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Update" }).click();
   await expect(page.getByText("Live version updated")).toBeVisible();
 
   await page.goto("/survey/draft-1");

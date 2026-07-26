@@ -52,7 +52,7 @@ export function UpdateDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Keep editing
           </Button>
-          <Button onClick={onConfirm}>Update live version</Button>
+          <Button onClick={onConfirm}>Update</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

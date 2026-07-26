@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { setBuilderActions } from "@/lib/builder-actions";
 import { changeList, unpublishedEditsLabel } from "@/lib/diff";
 import { pluralize, relativeTime } from "@/lib/format";
-import { SHORTCUTS } from "@/lib/shortcuts";
+import { ariaKeyShortcuts, SHORTCUTS } from "@/lib/shortcuts";
 import { getErrorsByQuestionId, validateSurvey, TITLE_ANCHOR } from "@/lib/validation";
 import type { DisplayMode, Question, QuestionType } from "@/types/survey";
 
@@ -86,8 +86,7 @@ function Builder() {
   const changes = survey ? changeList(survey) : [];
   const dirty = changes.length > 0;
   const publishedAgo = survey?.publishedAt ? relativeTime(survey.publishedAt) : "";
-  const primaryLabel =
-    survey?.status === "draft" ? "Publish" : dirty ? "Update live version" : "Share link";
+  const primaryLabel = survey?.status === "draft" ? "Publish" : dirty ? "Update" : "Share link";
 
   const errorFor = (anchorId: string, message: string | undefined) =>
     showErrors && message && flagged.has(anchorId) ? message : undefined;
@@ -188,7 +187,7 @@ function Builder() {
     toast.success("Draft reverted to the live version");
   };
 
-  // Used twice, once for first publish and once for "Update live version".
+  // Used twice, once for first publish and once for "Update".
   const publishDraft = (message: string) => {
     if (!publish()) {
       return;
@@ -380,6 +379,7 @@ function Builder() {
               size="icon"
               className="h-9 w-9"
               aria-label="Undo"
+              aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.undo)}
               disabled={!isEditing || !canUndo}
               onClick={undo}
             >
@@ -392,6 +392,7 @@ function Builder() {
               size="icon"
               className="h-9 w-9"
               aria-label="Redo"
+              aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.redo)}
               disabled={!isEditing || !canRedo}
               onClick={redo}
             >
@@ -412,11 +413,14 @@ function Builder() {
             ]}
           />
         </div>
-        <ShortcutTooltip label={primaryLabel} keys={SHORTCUTS.publish}>
-          <Button className="hidden sm:inline-flex" onClick={handlePublish}>
-            {primaryLabel}
-          </Button>
-        </ShortcutTooltip>
+        <Button
+          className="hidden sm:inline-flex"
+          aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.publish)}
+          onClick={handlePublish}
+        >
+          {primaryLabel}
+          <Shortcut keys={SHORTCUTS.publish} className="ml-2 opacity-80" />
+        </Button>
       </SiteHeader>
 
       <main className="mx-auto max-w-[820px] px-6 pt-10 pb-32 md:px-8">
@@ -578,14 +582,18 @@ function Builder() {
               Discard changes
             </Button>
           )}
-          <ShortcutTooltip label="Toggle Edit / Preview" keys={SHORTCUTS.togglePreview}>
-            <Button variant="outline" onClick={() => switchMode(isEditing ? "preview" : "edit")}>
-              {isEditing ? "Preview" : "Back to editing"}
-            </Button>
-          </ShortcutTooltip>
-          <ShortcutTooltip label={primaryLabel} keys={SHORTCUTS.publish}>
-            <Button onClick={handlePublish}>{primaryLabel}</Button>
-          </ShortcutTooltip>
+          <Button
+            variant="outline"
+            aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.togglePreview)}
+            onClick={() => switchMode(isEditing ? "preview" : "edit")}
+          >
+            {isEditing ? "Preview" : "Back to editing"}
+            <Shortcut keys={SHORTCUTS.togglePreview} className="ml-2 opacity-70" />
+          </Button>
+          <Button aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.publish)} onClick={handlePublish}>
+            {primaryLabel}
+            <Shortcut keys={SHORTCUTS.publish} className="ml-2 opacity-80" />
+          </Button>
         </div>
       </div>
 

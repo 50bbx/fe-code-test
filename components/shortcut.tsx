@@ -17,7 +17,7 @@ export function Shortcut({ keys, className }: { keys: readonly string[]; classNa
   useEffect(() => setApple(isApplePlatform()), []);
 
   return (
-    <span className={cn("inline-flex items-center gap-0.5", className)}>
+    <span aria-hidden className={cn("inline-flex items-center gap-0.5", className)}>
       {keys.map((key) => (
         <Kbd key={key}>{formatShortcutKey(key, apple)}</Kbd>
       ))}

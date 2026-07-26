@@ -19,9 +19,10 @@ const APPLE_KEYS: Record<string, string> = {
   mod: "⌘",
   shift: "⇧",
   alt: "⌥",
-  // U+21B5, not U+21A9: the latter has an emoji presentation and renders as a
-  // blue glyph in the middle of a key cap.
-  enter: "↵",
+  // Apple's own Return glyph, U+21A9, pinned to text presentation with the
+  // U+FE0E variation selector — without it the browser picks the emoji and
+  // drops a blue square into the middle of a key cap.
+  enter: "\u21A9\uFE0E",
 };
 
 const OTHER_KEYS: Record<string, string> = {
@@ -45,4 +46,18 @@ export function isApplePlatform(): boolean {
     return true;
   }
   return /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+}
+
+const ARIA_KEYS: Record<string, string> = { shift: "Shift", alt: "Alt", enter: "Enter" };
+
+/**
+ * The `aria-keyshortcuts` value for a control. Both modifiers are listed because the handlers
+ * accept either, and the visible key caps are hidden from the accessibility tree — this is what
+ * announces the shortcut instead.
+ */
+export function ariaKeyShortcuts(keys: readonly string[]): string {
+  const rest = keys
+    .filter((key) => key !== "mod")
+    .map((key) => ARIA_KEYS[key] ?? key.toUpperCase());
+  return ["Meta", "Control"].map((modifier) => [modifier, ...rest].join("+")).join(" ");
 }

@@ -15,7 +15,7 @@ describe("formatShortcutKey", () => {
   });
 
   it("maps Return to its symbol only on Apple platforms", () => {
-    expect(formatShortcutKey("enter", true)).toBe("↵");
+    expect(formatShortcutKey("enter", true)).toBe("\u21A9\uFE0E");
     expect(formatShortcutKey("enter", false)).toBe("Enter");
   });
 
