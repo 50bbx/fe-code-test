@@ -244,6 +244,6 @@ change. Plus the test suite and toolchain described above.
 - A real backend. Every honesty caveat in the product exists because there
   isn't one.
 - Address edge cases:
-    - Sonnet toast clashes with the undo redo and it is persisted with navigation
-    - Error handling is there but could be better
-- Add the ability  to put a live survey back to draft
+  - Sonnet toast clashes with the undo redo and it is persisted with navigation
+  - Error handling is there but could be better
+- Add the ability to put a live survey back to draft
