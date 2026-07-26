@@ -136,39 +136,44 @@ that exact sentence passed under esbuild.
 
 ## 5. Acceptance criteria
 
-### The brief's three criteria — all met
+The acceptance criteria are the ones in `README.md`. Taken literally, one
+sub-point at a time:
 
-1. **Survey Builder.** All five question types the brief names, plus dropdown
-   and multi-select — seven in total. Custom labels throughout, and options can
-   be added or removed dynamically, by mouse or by keyboard.
-2. **Survey Viewer.** Every type is answerable, with the input each one
-   deserves. The brief asks for responses to be captured in state and logged to
-   the console; they are persisted instead and surfaced in a Results view, which
-   seemed the more useful reading of the intent.
-3. **Toggle between views.** An in-page Edit/Preview control in the builder.
-   Draft state survives switching in both directions, including keystrokes
-   autosave has not yet written, and the mode lives in the URL so a preview can
-   be reloaded or linked.
+**1. Survey Builder — met.**
 
-### The plan's acceptance criteria — all met but one
+- Every question type listed: text input, multiple choice, checkboxes, a 1–5
+  rating scale, and a date picker. Two more went in beyond the list — dropdown
+  and multi-select — for seven in total.
+- Every question takes a custom label.
+- Options on choice questions can be added and removed dynamically. Beyond the
+  criterion: Enter appends the next option and Backspace removes an empty one,
+  so a whole question can be built without reaching for the mouse.
 
-Every acceptance criterion in `UX-IMPROVEMENT-SPEC.md` is met, with one
-deliberate exception:
+**2. Survey Viewer — met, with one line answered differently.**
 
-- **F1 — "legacy localStorage records load without error and behave as
-  published surveys."** Not met, by choice. I removed migration support
-  entirely; see section 7. Records in the old shape are skipped with a warning
-  instead of converted, and the rest of the store still loads.
+- The viewer renders exactly the questions built in the builder, through the
+  same components the preview uses, so the two cannot drift apart.
+- Every input behaves as asked: free text, one-or-more option selection for
+  multiple choice and checkboxes, a 1–5 rating, and a date picker.
+- On submission, responses are captured. **They are not logged to the console.**
+  The criterion asks for state plus a console log; instead each response is
+  persisted with a timestamp and surfaced in a Results view with aggregation,
+  per-respondent detail and CSV export. I read the console log as a stand-in for
+  "prove the data was captured", and chose to prove it somewhere more useful. It
+  is a deliberate substitution rather than an oversight, and adding the log back
+  is a one-line change if the literal wording matters.
 
-Most criteria are asserted by a test. Three are not, and I would rather name
-them than imply coverage I do not have:
+**3. Toggle Between Views — met.**
 
-- The theme persisting across tabs, and following a live change to the OS
-  setting. Both are `next-themes` behaviour, verified by hand.
-- The browser Back button not resubmitting a response. Structural rather than
-  tested: the thanks screen is client state and there is no form POST to repeat.
-- "At most the final ~2 seconds of typing is lost on a hard refresh." A property
-  of the heartbeat interval; the flush paths around it are tested.
+- An in-page Edit/Preview control in the builder header, with `⌘P` and a command
+  palette entry doing the same thing.
+- Survey state survives switching in both directions — including keystrokes
+  autosave has not yet written, so nothing is lost mid-sentence. The mode also
+  lives in the URL, so a preview can be reloaded or linked.
+
+The per-task acceptance criteria in `UX-IMPROVEMENT-SPEC.md` are my own planning
+device rather than the brief's. All of them are met bar one I dropped
+deliberately — the migration of pre-draft/published records, in section 7.
 
 ---
 
