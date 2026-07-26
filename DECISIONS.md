@@ -246,4 +246,5 @@ change. Plus the test suite and toolchain described above.
 - Address edge cases:
   - Sonnet toast clashes with the undo redo and it is persisted with navigation
   - Error handling is there but could be better
+  - No error is actually displayed when trying to save a survey without any question
 - Add the ability to put a live survey back to draft
