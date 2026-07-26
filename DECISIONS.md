@@ -250,3 +250,4 @@ change. Plus the test suite and toolchain described above.
   - Error handling is there but could be better
   - No error is actually displayed when trying to save a survey without any question
 - Add the ability to put a live survey back to draft
+- Improve and polish the mobile layout. App is usable, needs some love.
