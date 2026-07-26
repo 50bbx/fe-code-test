@@ -568,32 +568,69 @@ function Builder() {
         <p className="mt-10 border-t pt-6 text-xs text-muted-foreground">{meta}</p>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-15 border-t border-border/70 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[820px] flex-wrap items-center gap-6 px-6 py-4 md:px-8">
-          <div className="flex-1" />
+      {/* ponytail: no flex-wrap on the row of controls — on a phone it spread
+          them over three rows, which hid page content behind the taller bar and
+          left the primary action under the toast. The message stacks above the
+          buttons instead, and the buttons share the width. Key caps and the long
+          labels are desktop-only: a phone has no ⌘ and no room. */}
+      <div className="fixed inset-x-0 bottom-0 z-15 border-t border-border/70 bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-[820px] flex-col gap-2 px-6 py-3 sm:flex-row sm:items-center sm:gap-6 sm:py-4 md:px-8">
+          <div className="hidden flex-1 sm:block" />
           {showErrors && issues.length > 0 && (
             <span className="flex items-center gap-2 text-xs text-primary">
-              <CircleAlert className="h-3.5 w-3.5" />
+              <CircleAlert className="h-3.5 w-3.5 shrink-0" />
               {issueLabel(issues.length)}
             </span>
           )}
-          {dirty && (
-            <Button variant="ghost" className="text-primary" onClick={() => setDialog("discard")}>
-              Discard changes
+          <div className="flex items-center gap-2 sm:gap-6">
+            {dirty && (
+              <Button
+                variant="ghost"
+                className="flex-1 px-3 text-primary sm:flex-none sm:px-4"
+                aria-label="Discard changes"
+                onClick={() => setDialog("discard")}
+              >
+                {/* One span, so the words stay a single flex item and keep the
+                    space between them. aria-label carries the full name, which
+                    the shortened phone label alone would not. */}
+                <span>
+                  Discard<span className="hidden sm:inline"> changes</span>
+                </span>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              className="flex-1 px-3 sm:flex-none sm:px-4"
+              aria-label={isEditing ? "Preview" : "Back to editing"}
+              aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.togglePreview)}
+              onClick={() => switchMode(isEditing ? "preview" : "edit")}
+            >
+              <span>
+                {isEditing ? (
+                  "Preview"
+                ) : (
+                  <>
+                    Back<span className="hidden sm:inline"> to editing</span>
+                  </>
+                )}
+              </span>
+              <Shortcut
+                keys={SHORTCUTS.togglePreview}
+                className="ml-2 hidden opacity-70 sm:inline-flex"
+              />
             </Button>
-          )}
-          <Button
-            variant="outline"
-            aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.togglePreview)}
-            onClick={() => switchMode(isEditing ? "preview" : "edit")}
-          >
-            {isEditing ? "Preview" : "Back to editing"}
-            <Shortcut keys={SHORTCUTS.togglePreview} className="ml-2 opacity-70" />
-          </Button>
-          <Button aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.publish)} onClick={handlePublish}>
-            {primaryLabel}
-            <Shortcut keys={SHORTCUTS.publish} className="ml-2 opacity-80" />
-          </Button>
+            <Button
+              className="flex-1 px-3 sm:flex-none sm:px-4"
+              aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.publish)}
+              onClick={handlePublish}
+            >
+              {primaryLabel}
+              <Shortcut
+                keys={SHORTCUTS.publish}
+                className="ml-2 hidden opacity-80 sm:inline-flex"
+              />
+            </Button>
+          </div>
         </div>
       </div>
 

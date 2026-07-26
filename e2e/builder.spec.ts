@@ -273,3 +273,32 @@ test("a title that fits offers no tooltip", async ({ page }) => {
 
   await expect(page.getByRole("tooltip")).toHaveCount(0);
 });
+
+test("the bottom toolbar keeps every action on screen on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await seed(page, { surveys: [surveyWith([question("a", "First")])] });
+  await page.goto("/edit/draft-1");
+  await page.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+
+  // Published, edited and invalid: the toolbar carries Discard, the mode
+  // toggle, the primary action and the error message all at once — the state
+  // that used to wrap the controls onto three rows on a phone.
+  await page.getByRole("textbox", { name: "Question 1", exact: true }).fill("");
+  const preview = page.getByRole("button", { name: "Preview" });
+  const update = page.getByRole("button", { name: "Update" });
+  await update.click();
+  await expect(page.getByText("1 thing to fix before publishing").first()).toBeVisible();
+
+  // Every control shares one row, and that row stays inside the viewport.
+  const boxes = await Promise.all(
+    [page.getByRole("button", { name: "Discard changes" }), preview, update].map(
+      async (button) => (await button.boundingBox())!,
+    ),
+  );
+  const [first] = boxes;
+  for (const box of boxes) {
+    expect(Math.abs(box.y - first!.y)).toBeLessThan(4);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+});
