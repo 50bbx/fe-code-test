@@ -53,8 +53,8 @@ function Builder() {
   const searchParams = useSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
 
-  const builder = useBuilder(id);
-  const { survey, edit, endGroup, undo, redo, canUndo, canRedo } = builder;
+  const { survey, edit, endGroup, undo, redo, canUndo, canRedo, flush, replaceSurvey, savedLabel } =
+    useBuilder(id);
 
   // The URL owns the mode, so a preview is reloadable and linkable. It stays a
   // query param on this route rather than a nested one: a route change would
@@ -186,10 +186,10 @@ function Builder() {
     if (!survey) {
       return;
     }
-    builder.flush();
+    flush();
     const result = publishSurvey(survey.id);
     if (result) {
-      builder.replaceSurvey(result);
+      replaceSurvey(result);
     }
     setShowErrors(false);
     setFlagged(new Set());
@@ -237,6 +237,7 @@ function Builder() {
       setDialog("update");
       return;
     }
+
     snapshot("Published — respondents see this version");
     setDialog("share");
   };
@@ -350,6 +351,7 @@ function Builder() {
   if (survey === undefined) {
     return <BuilderSkeleton />;
   }
+
   if (survey === null || !draft) {
     return <NotFoundScreen variant="missing" />;
   }
@@ -367,7 +369,7 @@ function Builder() {
       <SiteHeader crumb={draft.title || "Untitled survey"}>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-          {builder.savedLabel}
+          {savedLabel}
         </span>
         <div className="flex items-center gap-1">
           <Button
