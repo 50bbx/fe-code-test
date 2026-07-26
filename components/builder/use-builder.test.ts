@@ -206,3 +206,38 @@ describe("undo and redo", () => {
     expect(result.current.canRedo).toBe(false);
   });
 });
+
+describe("publish", () => {
+  it("flushes the pending draft before snapshotting, then syncs state", () => {
+    const { result } = renderHook(() => useBuilder(ID));
+    // Edit without ticking the heartbeat: the draft is still only pending.
+    act(() => result.current.edit(withTitle(result.current.survey!.draft, "Ready"), "title"));
+    expect(getSurveyById(ID)?.draft.title).toBe("Start");
+
+    let returned: ReturnType<typeof result.current.publish>;
+    act(() => {
+      returned = result.current.publish();
+    });
+
+    // The snapshot reflects the flushed draft, not the stale stored one.
+    expect(returned?.status).toBe("published");
+    expect(returned?.published?.title).toBe("Ready");
+    expect(result.current.survey?.status).toBe("published");
+    expect(result.current.survey?.published?.title).toBe("Ready");
+    expect(getSurveyById(ID)?.published?.title).toBe("Ready");
+  });
+
+  it("is not undoable — undo still reverts the last content edit", () => {
+    const question: Question = { id: "q1", type: "text", text: "Why?", required: false };
+    const { result } = renderHook(() => useBuilder(ID));
+    act(() => result.current.edit({ ...result.current.survey!.draft, questions: [question] }));
+
+    act(() => {
+      result.current.publish();
+    });
+    act(() => result.current.undo());
+
+    expect(result.current.survey?.draft.questions).toEqual([]);
+    expect(result.current.survey?.published?.questions).toHaveLength(1);
+  });
+});

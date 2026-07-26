@@ -33,7 +33,6 @@ import { Button } from "@/components/ui/button";
 import { setBuilderActions } from "@/lib/builder-actions";
 import { changeList, unpublishedEditsLabel } from "@/lib/diff";
 import { pluralize, relativeTime } from "@/lib/format";
-import { publishSurvey } from "@/lib/survey";
 import { getErrorsByQuestionId, validateSurvey, TITLE_ANCHOR } from "@/lib/validation";
 import type { DisplayMode, Question, QuestionType } from "@/types/survey";
 
@@ -53,7 +52,7 @@ function Builder() {
   const searchParams = useSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
 
-  const { survey, edit, endGroup, undo, redo, canUndo, canRedo, flush, replaceSurvey, savedLabel } =
+  const { survey, edit, endGroup, undo, redo, canUndo, canRedo, publish, savedLabel } =
     useBuilder(id);
 
   // The URL owns the mode, so a preview is reloadable and linkable. It stays a
@@ -168,6 +167,9 @@ function Builder() {
     edit({ ...draft, questions: arrayMove(draft.questions, from, to) });
   };
 
+  /**
+   * Sets whethter respondents see one question at a time or all at once.
+   */
   const setDisplayMode = (displayMode: DisplayMode) => {
     if (draft) {
       edit({ ...draft, displayMode });
@@ -184,14 +186,10 @@ function Builder() {
     toast.success("Draft reverted to the live version");
   };
 
-  const snapshot = (message: string) => {
-    if (!survey) {
+  // Used twice, once for first publish and once for "Update live version".
+  const publishDraft = (message: string) => {
+    if (!publish()) {
       return;
-    }
-    flush();
-    const result = publishSurvey(survey.id);
-    if (result) {
-      replaceSurvey(result);
     }
     setShowErrors(false);
     setFlagged(new Set());
@@ -240,13 +238,13 @@ function Builder() {
       return;
     }
 
-    snapshot("Published — respondents see this version");
+    publishDraft("Published — respondents see this version");
     setDialog("share");
   };
 
-  const confirmUpdate = () => {
+  const handleConfirmUpdate = () => {
     setDialog(null);
-    snapshot("Live version updated");
+    publishDraft("Live version updated");
   };
 
   // The URL round-trip is async, so the focus handoff waits for the render.
@@ -590,7 +588,7 @@ function Builder() {
         open={dialog === "update"}
         onOpenChange={(open) => setDialog(open ? "update" : null)}
         changes={changes}
-        onConfirm={confirmUpdate}
+        onConfirm={handleConfirmUpdate}
       />
       <DiscardDialog
         open={dialog === "discard"}
