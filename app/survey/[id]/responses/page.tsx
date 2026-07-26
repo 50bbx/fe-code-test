@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -17,7 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { relativeTime } from "@/lib/format";
+import { csvFilename, downloadCsv, responsesToCsv } from "@/lib/csv";
+import { pluralize, relativeTime } from "@/lib/format";
 import {
   detailRows,
   individualRows,
@@ -77,6 +78,11 @@ function Results() {
     toast.success("Link copied to clipboard");
   };
 
+  const exportCsv = () => {
+    downloadCsv(csvFilename(content.title), responsesToCsv(content, ordered));
+    toast.success(`${pluralize(ordered.length, "response")} exported`);
+  };
+
   return (
     <>
       <SiteHeader crumb={content.title || "Untitled survey"}>
@@ -127,9 +133,15 @@ function Results() {
             ]}
           />
           <div className="flex-1" />
+          {ordered.length > 0 && (
+            <Button variant="outline" onClick={exportCsv}>
+              <Download className="mr-2 h-3.5 w-3.5" />
+              Export CSV
+            </Button>
+          )}
           {isPublished && (
             <Button variant="ghost" className="text-primary" asChild>
-              <Link href={`/survey/${survey.id}`}>Open respondent view</Link>
+              <Link href={`/survey/${survey.id}?peek=1`}>Open respondent view</Link>
             </Button>
           )}
         </div>
