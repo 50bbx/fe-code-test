@@ -2,7 +2,7 @@ import "./globals.css";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Instrument_Sans } from "next/font/google";
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "next-themes";
 import { CommandPalette } from "@/components/command-palette";
 
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Suspense fallback={null}>
             <CommandPalette />
           </Suspense>
-          <Toaster richColors />
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
