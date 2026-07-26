@@ -220,7 +220,9 @@ function QuestionInput({
                   onChange={() => onChange(star)}
                   onKeyDown={(event) => {
                     // Digits jump straight to a score; arrows come free with radios.
-                    if (!/^[1-5]$/.test(event.key)) return;
+                    if (!/^[1-5]$/.test(event.key)) {
+                      return;
+                    }
                     event.preventDefault();
                     onChange(Number(event.key));
                   }}

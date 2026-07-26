@@ -13,7 +13,9 @@ const routerMock = vi.hoisted(() => {
   return {
     replace(url: string) {
       search = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        listener();
+      }
     },
     subscribe(listener: () => void) {
       listeners.add(listener);

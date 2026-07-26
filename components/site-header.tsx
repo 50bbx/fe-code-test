@@ -41,7 +41,9 @@ function Crumb({ text }: { text: string }) {
   // title you can already read in full is just noise.
   useEffect(() => {
     const node = label.current;
-    if (!node) return;
+    if (!node) {
+      return;
+    }
     const measure = () => setTruncated(node.scrollWidth > node.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);

@@ -8,6 +8,7 @@
     "pedantic": "off"
   },
   "rules": {
+    "curly": ["error", "all"],
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off",
     "jsx-a11y/heading-has-content": "off",

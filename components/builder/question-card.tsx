@@ -38,9 +38,13 @@ const blankOption = (): Option => ({ id: crypto.randomUUID(), text: "" });
 
 /** Choice types always start with at least two rows to fill in. */
 export function seedOptions(type: QuestionType, existing?: Option[]): Option[] | undefined {
-  if (!isChoiceType(type)) return existing;
+  if (!isChoiceType(type)) {
+    return existing;
+  }
   const options = [...(existing ?? [])];
-  while (options.length < 2) options.push(blankOption());
+  while (options.length < 2) {
+    options.push(blankOption());
+  }
   return options;
 }
 
@@ -72,7 +76,9 @@ export function QuestionCard({
 
   // A question you just added should be ready to type into.
   useEffect(() => {
-    if (focusOnMount) labelInput.current?.focus();
+    if (focusOnMount) {
+      labelInput.current?.focus();
+    }
   }, [focusOnMount]);
 
   const options = question.options ?? [];
@@ -95,7 +101,9 @@ export function QuestionCard({
   const removeOption = (option: Option, at: number) => {
     patch({ options: options.filter((o) => o.id !== option.id) });
     const previous = options[at - 1] ?? options[at + 1];
-    if (previous) focusOption(previous.id);
+    if (previous) {
+      focusOption(previous.id);
+    }
   };
 
   // Enter appends the next option, Backspace on an empty one deletes it —

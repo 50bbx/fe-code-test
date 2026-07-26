@@ -31,19 +31,30 @@ function survivors(a: SurveyContent, b: SurveyContent): string {
 /** What publishing this draft would change about the live version. */
 export function changeList(survey: Survey): string[] {
   const published = survey.published;
-  if (!published) return [];
+  if (!published) {
+    return [];
+  }
 
   const draft: SurveyContent = stripBlankOptions(survey.draft);
   const changes: string[] = [];
 
-  if (published.title !== draft.title) changes.push("Title changed");
-  if (published.description !== draft.description) changes.push("Description changed");
-  if (published.displayMode !== draft.displayMode) changes.push("Respondent flow changed");
+  if (published.title !== draft.title) {
+    changes.push("Title changed");
+  }
+  if (published.description !== draft.description) {
+    changes.push("Description changed");
+  }
+  if (published.displayMode !== draft.displayMode) {
+    changes.push("Respondent flow changed");
+  }
 
   for (const question of draft.questions) {
     const before = published.questions.find((q) => q.id === question.id);
-    if (!before) changes.push(`Added question ${name(question)}`);
-    else if (!sameQuestion(before, question)) changes.push(`Edited question ${name(question)}`);
+    if (!before) {
+      changes.push(`Added question ${name(question)}`);
+    } else if (!sameQuestion(before, question)) {
+      changes.push(`Edited question ${name(question)}`);
+    }
   }
 
   for (const question of published.questions) {

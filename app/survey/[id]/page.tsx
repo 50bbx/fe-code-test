@@ -37,8 +37,12 @@ function Respond() {
     setSurvey(id ? (getSurveyById(id) ?? null) : null);
   }, [id]);
 
-  if (survey === undefined) return <FormSkeleton />;
-  if (survey === null) return <NotFoundScreen variant="missing" />;
+  if (survey === undefined) {
+    return <FormSkeleton />;
+  }
+  if (survey === null) {
+    return <NotFoundScreen variant="missing" />;
+  }
 
   // The invariant: respondents only ever read the published snapshot.
   const content = survey.published;

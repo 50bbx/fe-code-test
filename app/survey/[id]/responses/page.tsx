@@ -68,8 +68,12 @@ function Results() {
   );
   const rows = useMemo(() => (content ? individualRows(content, ordered) : []), [content, ordered]);
 
-  if (survey === undefined) return <ResultsSkeleton />;
-  if (survey === null || !content) return <NotFoundScreen variant="missing" />;
+  if (survey === undefined) {
+    return <ResultsSkeleton />;
+  }
+  if (survey === null || !content) {
+    return <NotFoundScreen variant="missing" />;
+  }
 
   const isPublished = survey.status === "published";
   const stats = resultsStats(content, ordered, relativeTime);

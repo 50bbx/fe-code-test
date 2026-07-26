@@ -32,7 +32,9 @@ const questionSchema = z
       ctx.addIssue({ code: "custom", message: MESSAGES.questionText, path: ["text"] });
       return;
     }
-    if (!isChoiceType(question.type)) return;
+    if (!isChoiceType(question.type)) {
+      return;
+    }
 
     const filled = (question.options ?? []).filter((option) => option.text.trim() !== "");
     if (filled.length < 2) {
@@ -97,7 +99,9 @@ export const questionAnchor = (questionId: string) => `question-${questionId}`;
  */
 export function publishIssues(content: SurveyContent): ValidationIssue[] {
   const result = publishableContentSchema.safeParse(content);
-  if (result.success) return [];
+  if (result.success) {
+    return [];
+  }
 
   const seen = new Set<string>();
   const ranked: { rank: number; issue: ValidationIssue }[] = [];
@@ -109,14 +113,18 @@ export function publishIssues(content: SurveyContent): ValidationIssue[] {
       ranked.push({ rank: 0, issue: titleIssue(zodIssue.message) });
       continue;
     }
-    if (head !== "questions") continue;
+    if (head !== "questions") {
+      continue;
+    }
 
     if (typeof index !== "number") {
       ranked.push({ rank: 1, issue: questionListIssue(zodIssue.message) });
       continue;
     }
     const question = content.questions[index];
-    if (!question || seen.has(question.id)) continue;
+    if (!question || seen.has(question.id)) {
+      continue;
+    }
     seen.add(question.id);
     ranked.push({ rank: 2 + index, issue: questionIssue(question.id, zodIssue.message) });
   }
@@ -144,7 +152,9 @@ function questionIssue(questionId: string, message: string): ValidationIssue {
 export function issuesByQuestion(issues: ValidationIssue[]): Map<string, string> {
   const map = new Map<string, string>();
   for (const issue of issues) {
-    if (issue.target.kind === "question") map.set(issue.target.questionId, issue.message);
+    if (issue.target.kind === "question") {
+      map.set(issue.target.questionId, issue.message);
+    }
   }
   return map;
 }
@@ -153,8 +163,12 @@ export function issuesByQuestion(issues: ValidationIssue[]): Map<string, string>
 
 /** Empty string, empty array and undefined all count as unanswered. */
 export function answerFilled(value: Answer["value"] | undefined): boolean {
-  if (value === undefined || value === null || value === "") return false;
-  if (Array.isArray(value)) return value.length > 0;
+  if (value === undefined || value === null || value === "") {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
   return true;
 }
 

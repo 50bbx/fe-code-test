@@ -65,7 +65,9 @@ export function useBuilder(id: string): Builder {
       timer.current = null;
     }
     const write = pending.current;
-    if (!write) return;
+    if (!write) {
+      return;
+    }
     pending.current = null;
     saveDraft(write.id, write.content);
     setSaving(false);
@@ -77,7 +79,9 @@ export function useBuilder(id: string): Builder {
     (surveyId: string, content: SurveyContent) => {
       pending.current = { id: surveyId, content };
       setSaving(true);
-      if (timer.current) clearTimeout(timer.current);
+      if (timer.current) {
+        clearTimeout(timer.current);
+      }
       timer.current = setTimeout(flush, AUTOSAVE_MS);
     },
     [flush],
@@ -99,7 +103,9 @@ export function useBuilder(id: string): Builder {
     (content: SurveyContent) => {
       draftRef.current = content;
       setSurvey((current) => {
-        if (!current) return current;
+        if (!current) {
+          return current;
+        }
         schedule(current.id, content);
         return { ...current, draft: content };
       });
@@ -111,7 +117,9 @@ export function useBuilder(id: string): Builder {
   const edit = useCallback(
     (next: SurveyContent, groupKey?: string) => {
       const previous = draftRef.current;
-      if (!previous) return;
+      if (!previous) {
+        return;
+      }
 
       const now = Date.now();
       const continuing =
@@ -137,7 +145,9 @@ export function useBuilder(id: string): Builder {
   const undo = useCallback(() => {
     const previous = history.current.past.at(-1);
     const current = draftRef.current;
-    if (!previous || !current) return;
+    if (!previous || !current) {
+      return;
+    }
     history.current.past = history.current.past.slice(0, -1);
     history.current.future = [current, ...history.current.future];
     group.current = null;
@@ -147,7 +157,9 @@ export function useBuilder(id: string): Builder {
   const redo = useCallback(() => {
     const [next, ...rest] = history.current.future;
     const current = draftRef.current;
-    if (!next || !current) return;
+    if (!next || !current) {
+      return;
+    }
     history.current.future = rest;
     history.current.past = [...history.current.past, current];
     group.current = null;

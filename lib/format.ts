@@ -25,10 +25,18 @@ const DAY = 24 * HOUR;
 /** "just now" / "6 min ago" / "3h ago" / "2d ago" / "14 Mar". */
 export function relativeTime(iso: string, now: number = Date.now()): string {
   const elapsed = now - new Date(iso).getTime();
-  if (elapsed < 2 * MINUTE) return "just now";
-  if (elapsed < HOUR) return `${Math.round(elapsed / MINUTE)} min ago`;
-  if (elapsed < DAY) return `${Math.round(elapsed / HOUR)}h ago`;
-  if (elapsed < 7 * DAY) return `${Math.round(elapsed / DAY)}d ago`;
+  if (elapsed < 2 * MINUTE) {
+    return "just now";
+  }
+  if (elapsed < HOUR) {
+    return `${Math.round(elapsed / MINUTE)} min ago`;
+  }
+  if (elapsed < DAY) {
+    return `${Math.round(elapsed / HOUR)}h ago`;
+  }
+  if (elapsed < 7 * DAY) {
+    return `${Math.round(elapsed / DAY)}d ago`;
+  }
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
@@ -52,9 +60,15 @@ export function formatDate(iso: string): string {
 
 /** Renders one answer for display: option ids resolved to text, ratings as "n / 5". */
 export function formatAnswer(question: Question, value: Answer["value"] | undefined): string {
-  if (!answerFilled(value)) return "—";
-  if (question.type === "rating") return `${String(value)} / 5`;
-  if (question.type === "date") return formatDate(String(value));
+  if (!answerFilled(value)) {
+    return "—";
+  }
+  if (question.type === "rating") {
+    return `${String(value)} / 5`;
+  }
+  if (question.type === "date") {
+    return formatDate(String(value));
+  }
   if (isChoiceType(question.type)) {
     const ids = Array.isArray(value) ? value : [String(value)];
     const texts = (question.options ?? [])

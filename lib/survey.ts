@@ -33,9 +33,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Reads a stored array, tolerating a corrupt or absent blob rather than throwing. */
 function readArray(key: string): unknown[] {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined") {
+    return [];
+  }
   const raw = localStorage.getItem(key);
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
@@ -50,7 +54,9 @@ function readArray(key: string): unknown[] {
 }
 
 function writeArray(key: string, value: unknown[]): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   localStorage.setItem(key, JSON.stringify(value));
 }
 
@@ -61,15 +67,25 @@ function writeArray(key: string, value: unknown[]): void {
  * no conversion from older records.
  */
 function normalizeSurvey(raw: unknown): Survey | null {
-  if (!isRecord(raw) || typeof raw.id !== "string") return null;
-  if (!isRecord(raw.draft)) return null;
+  if (!isRecord(raw) || typeof raw.id !== "string") {
+    return null;
+  }
+  if (!isRecord(raw.draft)) {
+    return null;
+  }
   return raw as unknown as Survey;
 }
 
 function normalizeResponse(raw: unknown): SurveyResponse | null {
-  if (!isRecord(raw)) return null;
-  if (typeof raw.id !== "string" || typeof raw.surveyId !== "string") return null;
-  if (!Array.isArray(raw.answers)) return null;
+  if (!isRecord(raw)) {
+    return null;
+  }
+  if (typeof raw.id !== "string" || typeof raw.surveyId !== "string") {
+    return null;
+  }
+  if (!Array.isArray(raw.answers)) {
+    return null;
+  }
   return {
     id: raw.id,
     surveyId: raw.surveyId,
@@ -88,7 +104,9 @@ export function getSurveys(): Survey[] {
   return readArray(STORAGE_KEY)
     .map((record) => {
       const survey = normalizeSurvey(record);
-      if (!survey) console.warn("[survey] Skipping an unreadable survey record.", record);
+      if (!survey) {
+        console.warn("[survey] Skipping an unreadable survey record.", record);
+      }
       return survey;
     })
     .filter((survey): survey is Survey => survey !== null);
@@ -101,8 +119,11 @@ export function getSurveyById(id: string): Survey | undefined {
 export function saveSurvey(survey: Survey): void {
   const surveys = getSurveys();
   const index = surveys.findIndex((s) => s.id === survey.id);
-  if (index >= 0) surveys[index] = survey;
-  else surveys.push(survey);
+  if (index >= 0) {
+    surveys[index] = survey;
+  } else {
+    surveys.push(survey);
+  }
   writeArray(STORAGE_KEY, surveys);
 }
 
@@ -181,7 +202,9 @@ function updateSurvey(id: string, change: (survey: Survey) => Survey): Survey | 
   const surveys = getSurveys();
   const index = surveys.findIndex((survey) => survey.id === id);
   const existing = surveys[index];
-  if (!existing) return undefined;
+  if (!existing) {
+    return undefined;
+  }
   const updated = change(existing);
   surveys[index] = updated;
   writeArray(STORAGE_KEY, surveys);

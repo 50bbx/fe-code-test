@@ -25,15 +25,21 @@ export interface DashboardView {
 }
 
 function matchesQuery(survey: Survey, query: string): boolean {
-  if (!query) return true;
+  if (!query) {
+    return true;
+  }
   const needle = query.trim().toLowerCase();
-  if (!needle) return true;
+  if (!needle) {
+    return true;
+  }
   const { title, description } = survey.draft;
   return `${title} ${description}`.toLowerCase().includes(needle);
 }
 
 function matchesFilter(survey: Survey, filter: SurveyFilter): boolean {
-  if (filter === "all") return true;
+  if (filter === "all") {
+    return true;
+  }
   return filter === "live" ? survey.status === "published" : survey.status === "draft";
 }
 

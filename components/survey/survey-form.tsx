@@ -51,7 +51,9 @@ export function SurveyForm({
 
   // One-per-page: focus the new step's first control so the keyboard flow holds.
   useEffect(() => {
-    if (!stepper) return;
+    if (!stepper) {
+      return;
+    }
     stepRef.current
       ?.querySelector<HTMLElement>("input:not([type='hidden']), textarea, button, [role='radio']")
       ?.focus();
@@ -69,7 +71,9 @@ export function SurveyForm({
     setAttempted(true);
     if (missing.length > 0) {
       const first = missing[0];
-      if (first) focusQuestion(first.id);
+      if (first) {
+        focusQuestion(first.id);
+      }
       toast.error(errorSummaryTitle(missing.length));
       return;
     }
@@ -101,10 +105,14 @@ export function SurveyForm({
   const advanceOnEnter = useRef(next);
   advanceOnEnter.current = next;
   useEffect(() => {
-    if (!stepper) return;
+    if (!stepper) {
+      return;
+    }
     const root = rootRef.current;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Enter" || event.target instanceof HTMLTextAreaElement) return;
+      if (event.key !== "Enter" || event.target instanceof HTMLTextAreaElement) {
+        return;
+      }
       event.preventDefault();
       advanceOnEnter.current();
     };

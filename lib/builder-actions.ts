@@ -21,7 +21,9 @@ const listeners = new Set<() => void>();
 
 export function setBuilderActions(actions: BuilderActions | null): void {
   current = actions;
-  for (const listener of listeners) listener();
+  for (const listener of listeners) {
+    listener();
+  }
 }
 
 export function subscribeToBuilderActions(listener: () => void): () => void {

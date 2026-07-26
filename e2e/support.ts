@@ -11,7 +11,9 @@ export async function seed(
   // addInitScript runs on every navigation, so seed only once — otherwise a
   // reload would wipe whatever the app just saved.
   await page.addInitScript((payload) => {
-    if (localStorage.getItem("seeded")) return;
+    if (localStorage.getItem("seeded")) {
+      return;
+    }
     localStorage.setItem("seeded", "1");
     localStorage.setItem("surveys", JSON.stringify(payload.surveys ?? []));
     localStorage.setItem("survey_responses", JSON.stringify(payload.responses ?? []));

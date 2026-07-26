@@ -31,7 +31,9 @@ export function CommandPalette() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) {
+        return;
+      }
       event.preventDefault();
       setOpen((current) => !current);
     };
@@ -41,7 +43,9 @@ export function CommandPalette() {
 
   // Storage is only read when the palette opens, so the list is never stale.
   useEffect(() => {
-    if (open) setSurveys(getSurveys());
+    if (open) {
+      setSurveys(getSurveys());
+    }
   }, [open, pathname]);
 
   const run = useCallback((action: () => void) => {

@@ -96,20 +96,28 @@ function Builder() {
   // gets shouted at mid-keystroke.
   const onFieldBlur = (anchorId: string) => {
     endGroup();
-    if (showErrors) markFlagged(anchorId);
+    if (showErrors) {
+      markFlagged(anchorId);
+    }
   };
 
   const addQuestion = (type: QuestionType) => {
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
     const question: Question = { id: crypto.randomUUID(), type, text: "", required: false };
     const options = seedOptions(type);
-    if (options) question.options = options;
+    if (options) {
+      question.options = options;
+    }
     setFocusQuestionId(question.id);
     edit({ ...draft, questions: [...draft.questions, question] });
   };
 
   const updateQuestion = (updated: Question, group?: string) => {
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
     edit(
       { ...draft, questions: draft.questions.map((q) => (q.id === updated.id ? updated : q)) },
       group,
@@ -117,13 +125,17 @@ function Builder() {
   };
 
   const duplicateQuestion = (question: Question) => {
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
     const copy: Question = {
       ...structuredClone(question),
       id: crypto.randomUUID(),
       text: `${question.text} (copy)`,
     };
-    if (copy.options) copy.options = copy.options.map((o) => ({ ...o, id: crypto.randomUUID() }));
+    if (copy.options) {
+      copy.options = copy.options.map((o) => ({ ...o, id: crypto.randomUUID() }));
+    }
     const questions = [...draft.questions];
     questions.splice(draft.questions.indexOf(question) + 1, 0, copy);
     edit({ ...draft, questions });
@@ -131,27 +143,39 @@ function Builder() {
 
   // No confirm dialog: autosave plus one undo beats a modal for a small change.
   const deleteQuestion = (question: Question) => {
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
     edit({ ...draft, questions: draft.questions.filter((q) => q.id !== question.id) });
     toast("Question removed", { action: { label: "Undo", onClick: undo }, duration: 5000 });
   };
 
   const onDragEnd = (event: DragEndEvent) => {
-    if (!draft) return;
+    if (!draft) {
+      return;
+    }
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    if (!over || active.id === over.id) {
+      return;
+    }
     const from = draft.questions.findIndex((q) => q.id === active.id);
     const to = draft.questions.findIndex((q) => q.id === over.id);
-    if (from < 0 || to < 0) return;
+    if (from < 0 || to < 0) {
+      return;
+    }
     edit({ ...draft, questions: arrayMove(draft.questions, from, to) });
   };
 
   const setDisplayMode = (displayMode: DisplayMode) => {
-    if (draft) edit({ ...draft, displayMode });
+    if (draft) {
+      edit({ ...draft, displayMode });
+    }
   };
 
   const confirmDiscard = () => {
-    if (!survey?.published) return;
+    if (!survey?.published) {
+      return;
+    }
     // Routed through edit() rather than the storage helper so ⌘Z can undo it.
     edit(structuredClone(survey.published));
     setDialog(null);
@@ -159,28 +183,41 @@ function Builder() {
   };
 
   const snapshot = (message: string) => {
-    if (!survey) return;
+    if (!survey) {
+      return;
+    }
     builder.flush();
     const result = publishSurvey(survey.id);
-    if (result) builder.replaceSurvey(result);
+    if (result) {
+      builder.replaceSurvey(result);
+    }
     setShowErrors(false);
     setFlagged(new Set());
     toast.success(message);
   };
 
   const switchMode = (next: Mode) => {
-    if (next === mode) return;
-    if (next === "preview") returnFocus.current = document.activeElement as HTMLElement | null;
+    if (next === mode) {
+      return;
+    }
+    if (next === "preview") {
+      returnFocus.current = document.activeElement as HTMLElement | null;
+    }
     const query = new URLSearchParams(searchParams);
-    if (next === "preview") query.set("mode", "preview");
-    else query.delete("mode");
+    if (next === "preview") {
+      query.set("mode", "preview");
+    } else {
+      query.delete("mode");
+    }
     // replace, not push: a view toggle is addressable state, not navigation —
     // Back should leave the builder, not walk back through every toggle.
     router.replace(`/edit/${id}${query.size > 0 ? `?${query}` : ""}`, { scroll: false });
   };
 
   const handlePublish = () => {
-    if (!survey) return;
+    if (!survey) {
+      return;
+    }
 
     if (survey.status === "published" && !dirty) {
       setDialog("share");
@@ -212,10 +249,15 @@ function Builder() {
   // The URL round-trip is async, so the focus handoff waits for the render.
   const renderedMode = useRef(mode);
   useEffect(() => {
-    if (renderedMode.current === mode) return;
+    if (renderedMode.current === mode) {
+      return;
+    }
     renderedMode.current = mode;
-    if (mode === "preview") document.getElementById("preview-heading")?.focus();
-    else returnFocus.current?.focus();
+    if (mode === "preview") {
+      document.getElementById("preview-heading")?.focus();
+    } else {
+      returnFocus.current?.focus();
+    }
   }, [mode]);
 
   // Keep the palette pointed at the live handlers without re-registering.
@@ -266,20 +308,29 @@ function Builder() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey)) return;
+      if (!(event.metaKey || event.ctrlKey)) {
+        return;
+      }
       // Shortcuts stay out of the way while a dialog owns the screen. Match on
       // the open state: Radix keeps a closing dialog mounted through its exit
       // animation, and that must not swallow the next keystroke.
-      if (document.querySelector("[role='dialog'][data-state='open']")) return;
+      if (document.querySelector("[role='dialog'][data-state='open']")) {
+        return;
+      }
       const key = event.key.toLowerCase();
 
       if (key === "z") {
         event.preventDefault();
         // Undoing behind the preview would silently rewrite a draft you
         // cannot see. History belongs to the editor.
-        if (!latest.current.isEditing) return;
-        if (event.shiftKey) redo();
-        else undo();
+        if (!latest.current.isEditing) {
+          return;
+        }
+        if (event.shiftKey) {
+          redo();
+        } else {
+          undo();
+        }
       } else if (key === "enter") {
         event.preventDefault();
         latest.current.handlePublish();
@@ -296,8 +347,12 @@ function Builder() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [undo, redo]);
 
-  if (survey === undefined) return <BuilderSkeleton />;
-  if (survey === null || !draft) return <NotFoundScreen variant="missing" />;
+  if (survey === undefined) {
+    return <BuilderSkeleton />;
+  }
+  if (survey === null || !draft) {
+    return <NotFoundScreen variant="missing" />;
+  }
 
   const meta = `${pluralize(draft.questions.length, "question")} · ${
     survey.status !== "published"
@@ -566,9 +621,14 @@ function issueLabel(count: number): string {
 }
 
 function focusAnchor(anchorId: string | undefined) {
-  if (!anchorId) return;
+  if (!anchorId) {
+    return;
+  }
   const element = document.getElementById(anchorId);
   element?.scrollIntoView({ behavior: "smooth", block: "center" });
-  if (element instanceof HTMLInputElement) element.focus();
-  else element?.querySelector<HTMLElement>("input, textarea, button")?.focus();
+  if (element instanceof HTMLInputElement) {
+    element.focus();
+  } else {
+    element?.querySelector<HTMLElement>("input, textarea, button")?.focus();
+  }
 }

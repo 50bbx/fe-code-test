@@ -62,7 +62,9 @@ export function summarizeQuestions(
       answeredCount: values.length,
       bars: [],
     };
-    if (values.length === 0) return summary;
+    if (values.length === 0) {
+      return summary;
+    }
 
     if (isChoiceType(question.type)) {
       const counts = (question.options ?? [])
@@ -191,7 +193,9 @@ export function detailRows(content: SurveyContent, response: SurveyResponse): De
   }));
 
   for (const answer of response.answers) {
-    if (content.questions.some((question) => question.id === answer.questionId)) continue;
+    if (content.questions.some((question) => question.id === answer.questionId)) {
+      continue;
+    }
     rows.push({
       key: `orphan-${answer.questionId}`,
       question: "(deleted question)",
