@@ -310,7 +310,6 @@ function Builder() {
   return (
     <>
       <SiteHeader crumb={draft.title || "Untitled survey"}>
-        <StatusChip status={survey.status} changeCount={changes.length} />
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
           {builder.savedLabel}
@@ -354,6 +353,9 @@ function Builder() {
       </SiteHeader>
 
       <main className="mx-auto max-w-[820px] px-6 pt-10 pb-32 md:px-8">
+        <div className="mb-3 flex">
+          <StatusChip status={survey.status} changeCount={changes.length} />
+        </div>
         {isEditing ? (
           <>
             <div className="mb-10">
