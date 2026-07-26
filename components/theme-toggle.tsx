@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * Binary light↔dark switch. Until it is clicked the theme follows the OS
  * (`defaultTheme: "system"`); the first click pins an explicit choice.
  */
-export function ThemeToggle({ className }: { className?: string }) {
+export function ThemeToggle({ className, subtle }: { className?: string; subtle?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -23,9 +23,9 @@ export function ThemeToggle({ className }: { className?: string }) {
 
   return (
     <Button
-      variant="outline"
+      variant={subtle ? "ghost" : "outline"}
       size="icon"
-      className={cn("h-9 w-9", className)}
+      className={cn(subtle ? "h-7 w-7 text-muted-foreground" : "h-9 w-9", className)}
       title={mounted ? label : undefined}
       aria-label={mounted ? label : "Toggle theme"}
       onClick={() => setTheme(isDark ? "light" : "dark")}
