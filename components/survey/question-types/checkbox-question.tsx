@@ -2,7 +2,7 @@
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Question } from "@/types/survey";
+import type { Question } from "@/types/survey";
 
 interface CheckboxQuestionProps {
   question: Question;
@@ -28,7 +28,7 @@ export function CheckboxQuestion({
             onCheckedChange={(checked) => {
               onChange(checked ? [...value, option.id] : value.filter((id) => id !== option.id));
             }}
-            required={question.required && value.length === 0}
+            required={(question.required ?? false) && value.length === 0}
           />
           <Label htmlFor={option.id}>{option.text}</Label>
         </div>

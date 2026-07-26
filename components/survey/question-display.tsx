@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Question } from "@/types/survey";
+import type { Question } from "@/types/survey";
 import { TextQuestion } from "./question-types/text-question";
 import { RadioQuestion } from "./question-types/radio-question";
 import { CheckboxQuestion } from "./question-types/checkbox-question";

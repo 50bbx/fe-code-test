@@ -2,7 +2,7 @@
 
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Question } from "@/types/survey";
+import type { Question } from "@/types/survey";
 
 interface RatingQuestionProps {
   question: Question;

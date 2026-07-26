@@ -10,7 +10,8 @@
   "rules": {
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off",
-    "jsx-a11y/heading-has-content": "off"
+    "jsx-a11y/heading-has-content": "off",
+    "oxc/no-map-spread": "off"
   },
   "env": {
     "builtin": true,

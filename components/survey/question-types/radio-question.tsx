@@ -2,7 +2,7 @@
 
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Question } from "@/types/survey";
+import type { Question } from "@/types/survey";
 
 interface RadioQuestionProps {
   question: Question;

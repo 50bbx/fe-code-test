@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getSurveyById, getSurveyResponses } from "@/lib/survey";
-import { Survey, SurveyResponse } from "@/types/survey";
+import type { Survey, SurveyResponse } from "@/types/survey";
 import { ArrowLeft } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";

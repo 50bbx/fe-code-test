@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { saveSurvey } from "@/lib/survey";
-import { Question, Survey } from "@/types/survey";
+import type { Question, Survey } from "@/types/survey";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 

@@ -1,4 +1,4 @@
-import { Survey, SurveyResponse } from "@/types/survey";
+import type { Survey, SurveyResponse } from "@/types/survey";
 
 const STORAGE_KEY = "surveys";
 const RESPONSES_STORAGE_KEY = "survey_responses";

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { Button } from "@/components/ui/button";
 import { QuestionDisplay } from "@/components/survey/question-display";
 import { generateShareableLink, getSurveyById, saveSurveyResponse } from "@/lib/survey";
-import { Survey } from "@/types/survey";
+import type { Survey } from "@/types/survey";
 import { Share2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";

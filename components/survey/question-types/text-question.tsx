@@ -1,7 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
-import { Question } from "@/types/survey";
+import type { Question } from "@/types/survey";
 
 interface TextQuestionProps {
   question: Question;

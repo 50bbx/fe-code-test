@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Question, QuestionType } from "@/types/survey";
+import type { Question, QuestionType } from "@/types/survey";
 import { Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -45,14 +45,16 @@ export function QuestionBuilder({ question, onUpdate, onDelete }: QuestionBuilde
   const handleOptionUpdate = (optionId: string, text: string) => {
     onUpdate({
       ...question,
-      options: question.options?.map((opt) => (opt.id === optionId ? { ...opt, text } : opt)),
+      options: (question.options ?? []).map((opt) =>
+        opt.id === optionId ? { ...opt, text } : opt,
+      ),
     });
   };
 
   const handleOptionDelete = (optionId: string) => {
     onUpdate({
       ...question,
-      options: question.options?.filter((opt) => opt.id !== optionId),
+      options: (question.options ?? []).filter((opt) => opt.id !== optionId),
     });
   };
 
@@ -89,7 +91,7 @@ export function QuestionBuilder({ question, onUpdate, onDelete }: QuestionBuilde
       <div className="flex items-center space-x-2 mb-4">
         <Switch
           id={`required-${question.id}`}
-          checked={question.required}
+          checked={question.required ?? false}
           onCheckedChange={(checked) => onUpdate({ ...question, required: checked })}
         />
         <Label htmlFor={`required-${question.id}`}>Required</Label>

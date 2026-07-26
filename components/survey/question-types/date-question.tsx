@@ -5,7 +5,7 @@
    what keyboard users need here rather than leaving focus on the trigger. */
 
 import { Calendar } from "@/components/ui/calendar";
-import { Question } from "@/types/survey";
+import type { Question } from "@/types/survey";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { CalendarIcon } from "lucide-react";

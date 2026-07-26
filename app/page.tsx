@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Survey } from "@/types/survey";
+import type { Survey } from "@/types/survey";
 import { deleteSurvey, getSurveys } from "@/lib/survey";
 import { SurveyCard } from "@/components/survey/survey-card";
 import { toast } from "sonner";

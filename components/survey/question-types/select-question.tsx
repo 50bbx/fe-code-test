@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Question } from "@/types/survey";
+import type { Question } from "@/types/survey";
 
 interface SelectQuestionProps {
   question: Question;

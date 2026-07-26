@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Survey } from "@/types/survey";
+import type { Survey } from "@/types/survey";
 import { Pencil, PlayCircle, Trash2, ListChecks } from "lucide-react";
 import { useRouter } from "next/navigation";
 
