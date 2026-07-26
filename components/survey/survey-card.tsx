@@ -72,7 +72,9 @@ export function SurveyCard({
         <Figure value={survey.draft.questions.length} label="Questions" />
       </div>
 
-      <div className="h-px bg-linear-to-r from-transparent via-border to-transparent" />
+      {/* mt-auto pins the divider + actions to the card bottom so rows of
+          cards line up regardless of title length. */}
+      <div className="mt-auto h-px bg-linear-to-r from-transparent via-border to-transparent" />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" asChild>
