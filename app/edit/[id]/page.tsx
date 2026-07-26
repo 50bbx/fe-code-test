@@ -17,7 +17,6 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CircleAlert, Eye, Redo2, Undo2 } from "lucide-react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -329,9 +328,6 @@ function Builder() {
             { value: "preview", label: "Preview" },
           ]}
         />
-        <Button variant="outline" asChild>
-          <Link href={`/survey/${survey.id}/responses`}>Results</Link>
-        </Button>
         <Button onClick={handlePublish} title={`${primaryLabel} ⌘↩`}>
           {primaryLabel}
         </Button>
