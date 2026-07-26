@@ -10,7 +10,14 @@ interface CheckboxQuestionProps {
   onChange: (value: string[]) => void;
 }
 
-export function CheckboxQuestion({ question, value = [], onChange }: CheckboxQuestionProps) {
+// ponytail: module-level constant keeps the default prop referentially stable
+const NO_SELECTION: string[] = [];
+
+export function CheckboxQuestion({
+  question,
+  value = NO_SELECTION,
+  onChange,
+}: CheckboxQuestionProps) {
   return (
     <div className="space-y-2">
       {question.options?.map((option) => (
@@ -19,11 +26,7 @@ export function CheckboxQuestion({ question, value = [], onChange }: CheckboxQue
             id={option.id}
             checked={value.includes(option.id)}
             onCheckedChange={(checked) => {
-              onChange(
-                checked
-                  ? [...value, option.id]
-                  : value.filter((id) => id !== option.id)
-              );
+              onChange(checked ? [...value, option.id] : value.filter((id) => id !== option.id));
             }}
             required={question.required && value.length === 0}
           />

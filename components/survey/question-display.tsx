@@ -19,7 +19,8 @@ interface QuestionDisplayProps {
 }
 
 export function QuestionDisplay({ question, value, onChange }: QuestionDisplayProps) {
-  const isAnswered = value !== undefined && value !== "" && (!Array.isArray(value) || value.length > 0);
+  const isAnswered =
+    value !== undefined && value !== "" && (!Array.isArray(value) || value.length > 0);
   const showError = question.required && !isAnswered;
 
   return (
@@ -30,64 +31,34 @@ export function QuestionDisplay({ question, value, onChange }: QuestionDisplayPr
       </Label>
 
       {question.type === "text" && (
-        <TextQuestion
-          question={question}
-          value={value}
-          onChange={onChange}
-        />
+        <TextQuestion question={question} value={value} onChange={onChange} />
       )}
 
       {question.type === "radio" && (
-        <RadioQuestion
-          question={question}
-          value={value}
-          onChange={onChange}
-        />
+        <RadioQuestion question={question} value={value} onChange={onChange} />
       )}
 
       {question.type === "checkbox" && (
-        <CheckboxQuestion
-          question={question}
-          value={value || []}
-          onChange={onChange}
-        />
+        <CheckboxQuestion question={question} value={value || []} onChange={onChange} />
       )}
 
       {question.type === "singleselect" && (
-        <SelectQuestion
-          question={question}
-          value={value}
-          onChange={onChange}
-        />
+        <SelectQuestion question={question} value={value} onChange={onChange} />
       )}
 
       {question.type === "multiselect" && (
-        <MultiselectQuestion
-          question={question}
-          value={value || []}
-          onChange={onChange}
-        />
+        <MultiselectQuestion question={question} value={value || []} onChange={onChange} />
       )}
 
       {question.type === "date" && (
-        <DateQuestion
-          question={question}
-          value={value}
-          onChange={onChange}
-        />
+        <DateQuestion question={question} value={value} onChange={onChange} />
       )}
 
       {question.type === "rating" && (
-        <RatingQuestion
-          question={question}
-          value={value}
-          onChange={onChange}
-        />
+        <RatingQuestion question={question} value={value} onChange={onChange} />
       )}
 
-      {showError && (
-        <p className="text-sm text-destructive mt-2">This question is required</p>
-      )}
+      {showError && <p className="text-sm text-destructive mt-2">This question is required</p>}
     </Card>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 import { Button } from "@/components/ui/button";
 import { QuestionDisplay } from "@/components/survey/question-display";
@@ -37,8 +37,8 @@ export default function SurveyPreview() {
   const handleSubmit = () => {
     // Validate required questions
     const unansweredRequired = survey.questions
-      .filter(q => q.required)
-      .filter(q => !answers[q.id]);
+      .filter((q) => q.required)
+      .filter((q) => !answers[q.id]);
 
     if (unansweredRequired.length > 0) {
       toast.error("Please answer all required questions");
@@ -84,9 +84,7 @@ export default function SurveyPreview() {
               key={question.id}
               question={question}
               value={answers[question.id]}
-              onChange={(value) =>
-                setAnswers({ ...answers, [question.id]: value })
-              }
+              onChange={(value) => setAnswers({ ...answers, [question.id]: value })}
             />
           ))}
         </div>

@@ -36,9 +36,7 @@ export default function CreateSurvey() {
   const updateQuestion = (updatedQuestion: Question) => {
     setSurvey({
       ...survey,
-      questions: survey.questions.map((q) =>
-        q.id === updatedQuestion.id ? updatedQuestion : q
-      ),
+      questions: survey.questions.map((q) => (q.id === updatedQuestion.id ? updatedQuestion : q)),
     });
   };
 
@@ -68,9 +66,7 @@ export default function CreateSurvey() {
           <Textarea
             placeholder="Test Description"
             value={survey.description}
-            onChange={(e) =>
-              setSurvey({ ...survey, description: e.target.value })
-            }
+            onChange={(e) => setSurvey({ ...survey, description: e.target.value })}
           />
         </div>
 

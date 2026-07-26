@@ -1,11 +1,11 @@
-export type QuestionType = 
-  | 'checkbox' 
-  | 'radio' 
-  | 'multiselect' 
-  | 'singleselect' 
-  | 'text'
-  | 'date'
-  | 'rating';
+export type QuestionType =
+  | "checkbox"
+  | "radio"
+  | "multiselect"
+  | "singleselect"
+  | "text"
+  | "date"
+  | "rating";
 
 export interface Option {
   id: string;

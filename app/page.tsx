@@ -35,11 +35,7 @@ export default function Home() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {surveys.map((survey) => (
-          <SurveyCard
-            key={survey.id}
-            survey={survey}
-            onDelete={handleDelete}
-          />
+          <SurveyCard key={survey.id} survey={survey} onDelete={handleDelete} />
         ))}
       </div>
     </div>

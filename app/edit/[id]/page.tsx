@@ -1,6 +1,6 @@
 "use client";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 import { QuestionBuilder } from "@/components/survey/question-builder";
 import { Button } from "@/components/ui/button";
@@ -46,9 +46,7 @@ export default function EditSurvey() {
     if (!survey) return;
     setSurvey({
       ...survey,
-      questions: survey.questions.map((q) =>
-        q.id === updatedQuestion.id ? updatedQuestion : q
-      ),
+      questions: survey.questions.map((q) => (q.id === updatedQuestion.id ? updatedQuestion : q)),
     });
   };
 
@@ -84,9 +82,7 @@ export default function EditSurvey() {
           <Textarea
             placeholder="Test Description"
             value={survey.description}
-            onChange={(e) =>
-              setSurvey({ ...survey, description: e.target.value })
-            }
+            onChange={(e) => setSurvey({ ...survey, description: e.target.value })}
           />
         </div>
 

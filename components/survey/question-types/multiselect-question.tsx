@@ -18,9 +18,12 @@ interface MultiselectQuestionProps {
   onChange: (value: string[]) => void;
 }
 
+// ponytail: module-level constant keeps the default prop referentially stable
+const NO_SELECTION: string[] = [];
+
 export function MultiselectQuestion({
   question,
-  value = [],
+  value = NO_SELECTION,
   onChange,
 }: MultiselectQuestionProps) {
   const handleSelect = (optionId: string) => {
@@ -31,44 +34,25 @@ export function MultiselectQuestion({
     }
   };
 
-  const selectedOptions = question.options?.filter((option) =>
-    value.includes(option.id)
-  );
+  const selectedOptions = question.options?.filter((option) => value.includes(option.id));
 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2 min-h-10">
         {selectedOptions?.map((option) => (
-          <Badge
-            key={option.id}
-            variant="secondary"
-            className="flex items-center gap-1"
-          >
+          <Badge key={option.id} variant="secondary" className="flex items-center gap-1">
             {option.text}
-            <X
-              className="h-3 w-3 cursor-pointer"
-              onClick={() => handleSelect(option.id)}
-            />
+            <X className="h-3 w-3 cursor-pointer" onClick={() => handleSelect(option.id)} />
           </Badge>
         ))}
       </div>
-      <Select
-        value=""
-        onValueChange={handleSelect}
-      >
-        <SelectTrigger className={cn(
-          "w-full",
-          selectedOptions?.length ? "border-dashed" : ""
-        )}>
+      <Select value="" onValueChange={handleSelect}>
+        <SelectTrigger className={cn("w-full", selectedOptions?.length ? "border-dashed" : "")}>
           <SelectValue placeholder="Select options..." />
         </SelectTrigger>
         <SelectContent>
           {question.options?.map((option) => (
-            <SelectItem
-              key={option.id}
-              value={option.id}
-              disabled={value.includes(option.id)}
-            >
+            <SelectItem key={option.id} value={option.id} disabled={value.includes(option.id)}>
               {option.text}
             </SelectItem>
           ))}

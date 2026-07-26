@@ -63,9 +63,7 @@ export default function SurveyResponses() {
         <div className="space-y-6">
           {responses.length === 0 ? (
             <Card className="p-6">
-              <p className="text-muted-foreground text-center">
-                No responses yet
-              </p>
+              <p className="text-muted-foreground text-center">No responses yet</p>
             </Card>
           ) : (
             responses.map((response) => (
@@ -82,16 +80,12 @@ export default function SurveyResponses() {
                 </div>
                 <div className="space-y-4">
                   {survey.questions.map((question) => {
-                    const answer = response.answers.find(
-                      (a) => a.questionId === question.id
-                    );
+                    const answer = response.answers.find((a) => a.questionId === question.id);
                     return (
                       <div key={question.id}>
                         <div className="font-medium">{question.text}</div>
                         <div className="text-muted-foreground">
-                          {answer
-                            ? formatAnswer(question.id, answer.value)
-                            : "Not answered"}
+                          {answer ? formatAnswer(question.id, answer.value) : "Not answered"}
                         </div>
                       </div>
                     );
@@ -104,4 +98,4 @@ export default function SurveyResponses() {
       </div>
     </div>
   );
-} 
+}

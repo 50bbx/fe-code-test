@@ -3,7 +3,13 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Question, QuestionType } from "@/types/survey";
 import { Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -39,9 +45,7 @@ export function QuestionBuilder({ question, onUpdate, onDelete }: QuestionBuilde
   const handleOptionUpdate = (optionId: string, text: string) => {
     onUpdate({
       ...question,
-      options: question.options?.map((opt) =>
-        opt.id === optionId ? { ...opt, text } : opt
-      ),
+      options: question.options?.map((opt) => (opt.id === optionId ? { ...opt, text } : opt)),
     });
   };
 
@@ -64,9 +68,7 @@ export function QuestionBuilder({ question, onUpdate, onDelete }: QuestionBuilde
         </div>
         <Select
           value={question.type}
-          onValueChange={(value: QuestionType) =>
-            onUpdate({ ...question, type: value })
-          }
+          onValueChange={(value: QuestionType) => onUpdate({ ...question, type: value })}
         >
           <SelectTrigger className="w-[200px]">
             <SelectValue placeholder="Question type" />
@@ -79,11 +81,7 @@ export function QuestionBuilder({ question, onUpdate, onDelete }: QuestionBuilde
             ))}
           </SelectContent>
         </Select>
-        <Button
-          variant="destructive"
-          size="icon"
-          onClick={() => onDelete(question.id)}
-        >
+        <Button variant="destructive" size="icon" onClick={() => onDelete(question.id)}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
@@ -92,9 +90,7 @@ export function QuestionBuilder({ question, onUpdate, onDelete }: QuestionBuilde
         <Switch
           id={`required-${question.id}`}
           checked={question.required}
-          onCheckedChange={(checked) =>
-            onUpdate({ ...question, required: checked })
-          }
+          onCheckedChange={(checked) => onUpdate({ ...question, required: checked })}
         />
         <Label htmlFor={`required-${question.id}`}>Required</Label>
       </div>
