@@ -1,31 +1,35 @@
 "use client";
 
-export const dynamic = "force-dynamic";
-
 import { QuestionBuilder } from "@/components/survey/question-builder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getSurveyById, saveSurvey } from "@/lib/survey";
 import type { Question, Survey } from "@/types/survey";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { notFound, useParams, useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { SurveySkeleton } from "@/components/survey/survey-skeleton";
 
-export default function EditSurvey() {
+// The static shell prerenders; the params-dependent editor streams in.
+export default function EditSurveyPage() {
+  return (
+    <Suspense fallback={<SurveySkeleton />}>
+      <EditSurvey />
+    </Suspense>
+  );
+}
+
+function EditSurvey() {
   const router = useRouter();
   const params = useParams();
-  const [survey, setSurvey] = useState<Survey | undefined>();
+  // undefined = still reading localStorage, null = confirmed missing
+  const [survey, setSurvey] = useState<Survey | null | undefined>();
 
   useEffect(() => {
     if (params.id) {
-      const loadedSurvey = getSurveyById(params.id as string);
-      if (loadedSurvey) {
-        setSurvey(loadedSurvey);
-      } else {
-        router.push("/");
-      }
+      setSurvey(getSurveyById(params.id as string) ?? null);
     }
-  }, [params.id, router]);
+  }, [params.id]);
 
   const addQuestion = () => {
     if (!survey) return;
@@ -64,8 +68,12 @@ export default function EditSurvey() {
     router.push("/");
   };
 
-  if (!survey) {
-    return <div>Loading...</div>;
+  if (survey === undefined) {
+    return <SurveySkeleton />;
+  }
+
+  if (survey === null) {
+    notFound();
   }
 
   return (

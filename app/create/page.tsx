@@ -9,14 +9,15 @@ import type { Question, Survey } from "@/types/survey";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+/** A survey that has not been persisted yet: id and createdAt are stamped on save. */
+type SurveyDraft = Omit<Survey, "id" | "createdAt">;
+
 export default function CreateSurvey() {
   const router = useRouter();
-  const [survey, setSurvey] = useState<Survey>({
-    id: crypto.randomUUID(),
+  const [survey, setSurvey] = useState<SurveyDraft>({
     title: "",
     description: "",
     questions: [],
-    createdAt: new Date().toISOString(),
   });
 
   const addQuestion = () => {
@@ -48,7 +49,11 @@ export default function CreateSurvey() {
   };
 
   const handleSave = () => {
-    saveSurvey(survey);
+    saveSurvey({
+      ...survey,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
     router.push("/");
   };
 

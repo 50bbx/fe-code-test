@@ -5,28 +5,42 @@ import { Card } from "@/components/ui/card";
 import { getSurveyById, getSurveyResponses } from "@/lib/survey";
 import type { Survey, SurveyResponse } from "@/types/survey";
 import { ArrowLeft } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { notFound, useParams } from "next/navigation";
+import Link from "next/link";
+import { Suspense, useEffect, useState } from "react";
+import { SurveySkeleton } from "@/components/survey/survey-skeleton";
 
-export default function SurveyResponses() {
+// The static shell prerenders; the params-dependent responses stream in.
+export default function SurveyResponsesPage() {
+  return (
+    <Suspense fallback={<SurveySkeleton />}>
+      <SurveyResponses />
+    </Suspense>
+  );
+}
+
+function SurveyResponses() {
   const params = useParams();
-  const router = useRouter();
-  const [survey, setSurvey] = useState<Survey>();
+  // undefined = still reading localStorage, null = confirmed missing
+  const [survey, setSurvey] = useState<Survey | null | undefined>();
   const [responses, setResponses] = useState<SurveyResponse[]>([]);
 
   useEffect(() => {
     if (params.id) {
       const loadedSurvey = getSurveyById(params.id as string);
-      setSurvey(loadedSurvey);
+      setSurvey(loadedSurvey ?? null);
       if (loadedSurvey) {
-        const surveyResponses = getSurveyResponses(loadedSurvey.id);
-        setResponses(surveyResponses);
+        setResponses(getSurveyResponses(loadedSurvey.id));
       }
     }
   }, [params.id]);
 
-  if (!survey) {
-    return <div>Survey not found</div>;
+  if (survey === undefined) {
+    return <SurveySkeleton />;
+  }
+
+  if (survey === null) {
+    notFound();
   }
 
   const formatAnswer = (questionId: string, value: string | string[]) => {
@@ -48,9 +62,11 @@ export default function SurveyResponses() {
     <div className="container mx-auto py-8">
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center gap-4 mb-8">
-          <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
+          <Button variant="outline" asChild>
+            <Link href="/">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Link>
           </Button>
           <div>
             <h1 className="text-3xl font-bold">{survey.title} - Responses</h1>

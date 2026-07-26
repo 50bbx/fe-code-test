@@ -1,31 +1,43 @@
 "use client";
 
-export const dynamic = "force-dynamic";
-
 import { Button } from "@/components/ui/button";
 import { QuestionDisplay } from "@/components/survey/question-display";
 import { generateShareableLink, getSurveyById, saveSurveyResponse } from "@/lib/survey";
 import type { Survey } from "@/types/survey";
 import { Share2 } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { notFound, useParams, useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { SurveySkeleton } from "@/components/survey/survey-skeleton";
 
-export default function SurveyPreview() {
+// The static shell prerenders; the params-dependent survey streams in.
+export default function SurveyPreviewPage() {
+  return (
+    <Suspense fallback={<SurveySkeleton />}>
+      <SurveyPreview />
+    </Suspense>
+  );
+}
+
+function SurveyPreview() {
   const params = useParams();
-  const [survey, setSurvey] = useState<Survey | undefined>();
+  // undefined = still reading localStorage, null = confirmed missing
+  const [survey, setSurvey] = useState<Survey | null | undefined>();
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const router = useRouter();
 
   useEffect(() => {
     if (params.id) {
-      const loadedSurvey = getSurveyById(params.id as string);
-      setSurvey(loadedSurvey);
+      setSurvey(getSurveyById(params.id as string) ?? null);
     }
   }, [params.id]);
 
-  if (!survey) {
-    return <div>Survey not found</div>;
+  if (survey === undefined) {
+    return <SurveySkeleton />;
+  }
+
+  if (survey === null) {
+    notFound();
   }
 
   const handleShare = () => {
