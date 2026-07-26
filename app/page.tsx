@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ClipboardList, Plus, SearchX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useEffect } from "react";
@@ -179,7 +179,11 @@ function EmptyState({
       }`}
     >
       <div className="grid h-[46px] w-[46px] place-items-center rounded-md border border-primary text-primary">
-        <Plus className="h-5 w-5" />
+        {noSurveysAtAll ? (
+          <ClipboardList className="h-5 w-5" strokeWidth={1.6} />
+        ) : (
+          <SearchX className="h-5 w-5" strokeWidth={1.6} />
+        )}
       </div>
       <h2 className="text-xl font-medium">
         {noSurveysAtAll ? "No surveys yet" : "Nothing matches that"}
