@@ -144,13 +144,3 @@
     @apply cursor-pointer;
   }
 }
-
-/*
-  The design gives every toast the same accent dot, so sonner's severity icons
-  are dropped — slot and all, or the empty slot still eats the flex gap.
-  Deliberately unlayered and !important: sonner injects its own stylesheet at
-  runtime, and unlayered rules always outrank anything in @layer base.
-*/
-[data-sonner-toast] [data-icon] {
-  display: none !important;
-}

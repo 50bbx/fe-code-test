@@ -6,31 +6,21 @@ import { Toaster as Sonner } from "sonner";
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 /**
- * The design's toast: one bottom-centre pill for every message — an accent
- * dot, the text, and a ghost accent action behind a hairline divider. No
- * red/green variants; this palette has no place for them, and the severity
- * here is carried by the words.
+ * Sonner as it ships — default position, default shape, its own animations.
+ * The only thing we do is point its theming variables at our tokens, which is
+ * exactly what they are for.
  */
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = (props: ToasterProps) => {
   const { resolvedTheme } = useTheme();
 
   return (
     <Sonner
       theme={resolvedTheme === "dark" ? "dark" : "light"}
-      position="bottom-center"
-      className="toaster group"
       toastOptions={{
-        classNames: {
-          toast:
-            "group toast !w-auto !gap-3 !rounded-full !px-6 !py-3 !text-[13px] !shadow-lg" +
-            // The accent dot the design puts before every message.
-            " before:h-1.5 before:w-1.5 before:shrink-0 before:rounded-full before:bg-primary before:content-['']",
-          title: "!font-normal",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton:
-            "!ml-1 !border-l !bg-transparent !pl-3 !font-medium !text-primary hover:!text-primary/80",
-          closeButton: "group-[.toast]:border-border",
-        },
+        // Sonner has no variable for the action button — it inverts the text
+        // colour instead — so this goes through classNames, its styling hook.
+        // The important flags are to clear its own 0,3,0 selector.
+        classNames: { actionButton: "!bg-primary !text-primary-foreground" },
       }}
       style={
         {
