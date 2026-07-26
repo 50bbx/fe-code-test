@@ -3,7 +3,7 @@ import { draftSurvey, responseCount, seed } from "./support";
 
 test("build a survey, publish it, answer the link, see it in Results", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "New survey" }).click();
+  await page.getByRole("button", { name: "New survey", exact: true }).click();
   await page.waitForURL(/\/edit\/.+/);
   const surveyId = page.url().split("/edit/")[1];
 

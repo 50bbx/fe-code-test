@@ -181,3 +181,15 @@ test("a draft offers no share dialog from the dashboard", async ({ page }) => {
   await expect(page.getByText("Share this survey")).toBeVisible();
   await expect(page.getByLabel("Share link")).toHaveValue(/\/survey\/draft-1$/);
 });
+
+test("the discard dialog reads as a sentence", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "First")])] });
+  await page.goto("/edit/draft-1");
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByLabel("Survey title").fill("Renamed");
+
+  await page.getByRole("button", { name: "Discard changes" }).click();
+
+  await expect(page.getByRole("dialog")).toContainText("1 unpublished edit will be lost.");
+});

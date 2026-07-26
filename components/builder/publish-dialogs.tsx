@@ -80,8 +80,7 @@ export function DiscardDialog({
         <DialogHeader>
           <DialogTitle>Discard your draft changes?</DialogTitle>
           <DialogDescription>
-            Your draft goes back to the live version published {publishedAgo}.{" "}
-            {unpublishedEditsLabel(changeCount)} will be lost.
+            {`Your draft goes back to the live version published ${publishedAgo}. ${unpublishedEditsLabel(changeCount)} will be lost.`}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
