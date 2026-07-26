@@ -204,7 +204,7 @@ export function QuestionCard({
         onChange={(event) => patch({ text: event.target.value }, `${question.id}:text`)}
         onBlur={onEndGroup}
         placeholder="Ask a question"
-        aria-label={`Question ${index + 1} label`}
+        aria-label={`Question ${index + 1}`}
         className="h-11 text-[15px]"
       />
 

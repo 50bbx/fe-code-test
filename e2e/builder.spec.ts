@@ -45,13 +45,17 @@ test("drag and drop reorder survives a reload", async ({ page }) => {
   await page.waitForTimeout(100);
   await page.mouse.up();
 
-  await expect(page.getByLabel("Question 1 label")).toHaveValue("Second");
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveValue(
+    "Second",
+  );
 
   // Let the autosave heartbeat land before reloading.
   await page.waitForTimeout(2500);
   await page.reload();
-  await expect(page.getByLabel("Question 1 label")).toHaveValue("Second");
-  await expect(page.getByLabel("Question 2 label")).toHaveValue("First");
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveValue(
+    "Second",
+  );
+  await expect(page.getByRole("textbox", { name: "Question 2", exact: true })).toHaveValue("First");
 });
 
 test("reorder works from the keyboard alone", async ({ page }) => {
@@ -68,7 +72,9 @@ test("reorder works from the keyboard alone", async ({ page }) => {
   await page.waitForTimeout(100);
   await page.keyboard.press("Space");
 
-  await expect(page.getByLabel("Question 1 label")).toHaveValue("Second");
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveValue(
+    "Second",
+  );
   expect(await storedQuestions(page)).toEqual(["Second", "First"]);
 });
 
@@ -79,10 +85,12 @@ test("delete a question, undo from the toast, redo with the keyboard", async ({ 
   await page.getByRole("button", { name: "Delete question" }).click();
   await expect(page.getByText("Question removed")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).first().click();
-  await expect(page.getByLabel("Question 1 label")).toHaveValue("Keep me");
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveValue(
+    "Keep me",
+  );
 
   await page.keyboard.press("ControlOrMeta+Shift+z");
-  await expect(page.getByLabel("Question 1 label")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveCount(0);
   expect(await storedQuestions(page)).toEqual([]);
 });
 
@@ -131,7 +139,7 @@ test("the invariant: edits stay in the draft until Update", async ({ page }) => 
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("Live", { exact: true })).toBeVisible();
 
-  await page.getByLabel("Question 1 label").fill("Reworded question");
+  await page.getByRole("textbox", { name: "Question 1", exact: true }).fill("Reworded question");
   await expect(page.getByText("Live · 1 unpublished edit")).toBeVisible();
 
   // The respondent still sees the published snapshot.
@@ -156,13 +164,17 @@ test("discard puts the draft back, and undo brings the edit back", async ({ page
   await page.getByRole("button", { name: "Publish" }).first().click();
   await page.getByRole("button", { name: "Done" }).click();
 
-  await page.getByLabel("Question 1 label").fill("Scribbles");
+  await page.getByRole("textbox", { name: "Question 1", exact: true }).fill("Scribbles");
   await page.getByRole("button", { name: "Discard changes" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Discard changes" }).click();
 
-  await expect(page.getByLabel("Question 1 label")).toHaveValue("Original question");
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveValue(
+    "Original question",
+  );
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(page.getByLabel("Question 1 label")).toHaveValue("Scribbles");
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveValue(
+    "Scribbles",
+  );
 });
 
 test("a draft offers no share dialog from the dashboard", async ({ page }) => {
@@ -211,7 +223,7 @@ test("preview mode lives in the URL and survives a reload", async ({ page }) => 
 test("undo is unavailable while previewing", async ({ page }) => {
   await seed(page, { surveys: [surveyWith([question("a", "Original")])] });
   await page.goto("/edit/draft-1");
-  await page.getByLabel("Question 1 label").fill("Edited");
+  await page.getByRole("textbox", { name: "Question 1", exact: true }).fill("Edited");
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
 
   await page.getByRole("tab", { name: "Preview" }).click();
@@ -222,7 +234,9 @@ test("undo is unavailable while previewing", async ({ page }) => {
   await page.getByRole("tab", { name: "Edit" }).click();
   // Wait for the editor to actually be back before pressing: switching mode
   // goes through the router, so the shortcut would otherwise outrun it.
-  await expect(page.getByLabel("Question 1 label")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(page.getByLabel("Question 1 label")).toHaveValue("Original");
+  await expect(page.getByRole("textbox", { name: "Question 1", exact: true })).toHaveValue(
+    "Original",
+  );
 });

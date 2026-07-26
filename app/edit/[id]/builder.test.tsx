@@ -272,7 +272,7 @@ describe("preview", () => {
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "", required: false }] });
     render(<BuilderPage />);
 
-    await user.type(screen.getByLabelText("Question 1 label"), "Brand new label");
+    await user.type(screen.getByLabelText("Question 1"), "Brand new label");
     await user.click(screen.getByRole("tab", { name: "Preview" }));
 
     expect(screen.getByText("Brand new label")).toBeInTheDocument();
@@ -288,7 +288,7 @@ describe("preview", () => {
     await user.click(screen.getByRole("tab", { name: "Preview" }));
     await user.click(screen.getByRole("tab", { name: "Edit" }));
 
-    expect(screen.getByLabelText("Question 1 label")).toHaveValue("Kept");
+    expect(screen.getByLabelText("Question 1")).toHaveValue("Kept");
   });
 });
 
@@ -363,7 +363,7 @@ describe("new question focus", () => {
 
     await user.click(addQuestion("Text"));
 
-    expect(screen.getByLabelText("Question 1 label")).toHaveFocus();
+    expect(screen.getByLabelText("Question 1")).toHaveFocus();
   });
 });
 
@@ -598,9 +598,9 @@ describe("touched-field error timing", () => {
     render(<BuilderPage />);
     await publishAndDismissShare(user);
 
-    await user.clear(screen.getByLabelText("Question 1 label"));
+    await user.clear(screen.getByLabelText("Question 1"));
 
-    expect(screen.queryByText("This question needs a label.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Write the question respondents will see.")).not.toBeInTheDocument();
   });
 
   it("marks it once the field is left", async () => {
@@ -612,10 +612,10 @@ describe("touched-field error timing", () => {
     render(<BuilderPage />);
     await user.click(publishButton());
 
-    await user.clear(screen.getByLabelText("Question 1 label"));
+    await user.clear(screen.getByLabelText("Question 1"));
     await user.tab();
 
-    expect(screen.getByText("This question needs a label.")).toBeInTheDocument();
+    expect(screen.getByText("Write the question respondents will see.")).toBeInTheDocument();
   });
 });
 
@@ -681,8 +681,8 @@ describe("preview mode is addressable and read-only for history", () => {
   const seedWithHistory = async (user: ReturnType<typeof setup>) => {
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "Original", required: false }] });
     render(<BuilderPage />);
-    await user.clear(screen.getByLabelText("Question 1 label"));
-    await user.type(screen.getByLabelText("Question 1 label"), "Edited");
+    await user.clear(screen.getByLabelText("Question 1"));
+    await user.type(screen.getByLabelText("Question 1"), "Edited");
   };
 
   it("puts the mode in the URL and takes it back out", async () => {
@@ -705,7 +705,7 @@ describe("preview mode is addressable and read-only for history", () => {
     expect(
       screen.getByRole("button", { name: "Submit (disabled in preview)" }),
     ).toBeInTheDocument();
-    expect(screen.queryByLabelText("Question 1 label")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Question 1")).not.toBeInTheDocument();
   });
 
   it("disables undo and redo in preview", async () => {
@@ -728,7 +728,7 @@ describe("preview mode is addressable and read-only for history", () => {
 
     expect(screen.getByText("Edited")).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: "Edit" }));
-    expect(screen.getByLabelText("Question 1 label")).toHaveValue("Edited");
+    expect(screen.getByLabelText("Question 1")).toHaveValue("Edited");
   });
 
   it("still undoes once back in the editor", async () => {
@@ -739,6 +739,6 @@ describe("preview mode is addressable and read-only for history", () => {
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
 
-    expect(screen.getByLabelText("Question 1 label")).toHaveValue("Original");
+    expect(screen.getByLabelText("Question 1")).toHaveValue("Original");
   });
 });

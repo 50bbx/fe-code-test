@@ -49,7 +49,7 @@ describe("questions", () => {
 
   it("requires a label on every question", () => {
     const issues = publishIssues(content({ questions: [question({ text: "  " })] }));
-    expect(issues[0]?.message).toBe(MESSAGES.questionLabel);
+    expect(issues[0]?.message).toBe(MESSAGES.questionText);
     expect(issues[0]?.target).toEqual({ kind: "question", questionId: "q1" });
   });
 
@@ -150,7 +150,7 @@ describe("choice options", () => {
     const issues = publishIssues(
       content({ questions: [question({ type: "radio", text: "", options: [] })] }),
     );
-    expect(issues.map((i) => i.message)).toEqual([MESSAGES.questionLabel]);
+    expect(issues.map((i) => i.message)).toEqual([MESSAGES.questionText]);
   });
 });
 
@@ -178,7 +178,7 @@ describe("issue ordering and addressing", () => {
     const issues = publishIssues(
       content({ title: "", questions: [question({ id: "b", text: "" })] }),
     );
-    expect(issuesByQuestion(issues)).toEqual(new Map([["b", MESSAGES.questionLabel]]));
+    expect(issuesByQuestion(issues)).toEqual(new Map([["b", MESSAGES.questionText]]));
   });
 
   it("returns nothing for a publishable draft", () => {

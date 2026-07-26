@@ -13,7 +13,7 @@ import type { Answer, AnswerMap, Question, SurveyContent } from "@/types/survey"
 export const MESSAGES = {
   title: "Give the survey a title before publishing.",
   noQuestions: "Add at least one question.",
-  questionLabel: "This question needs a label.",
+  questionText: "Write the question respondents will see.",
   options: "Give respondents at least two options.",
   /** Names the offender — "fix the duplicate" is useless without knowing which. */
   duplicateOption: (text: string) => `“${text}” is listed twice — give each option different text.`,
@@ -29,7 +29,7 @@ const questionSchema = z
   })
   .superRefine((question, ctx) => {
     if (!question.text.trim()) {
-      ctx.addIssue({ code: "custom", message: MESSAGES.questionLabel, path: ["text"] });
+      ctx.addIssue({ code: "custom", message: MESSAGES.questionText, path: ["text"] });
       return;
     }
     if (!isChoiceType(question.type)) return;

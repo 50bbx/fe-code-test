@@ -9,7 +9,7 @@ test("build a survey, publish it, answer the link, see it in Results", async ({ 
 
   await page.getByLabel("Survey title").fill("Team pulse check");
   await page.getByRole("button", { name: "+ Single choice" }).click();
-  await page.getByLabel("Question 1 label").fill("How was the quarter?");
+  await page.getByRole("textbox", { name: "Question 1", exact: true }).fill("How was the quarter?");
   await page.getByRole("textbox", { name: "Option 1" }).fill("Great");
   await page.getByRole("textbox", { name: "Option 2" }).fill("Fine");
 
