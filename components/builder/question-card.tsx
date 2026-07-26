@@ -1,6 +1,9 @@
 "use client";
 
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { CalendarDays, CircleAlert, Copy, GripVertical, Star, Text, Trash2, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,38 +48,94 @@ export function QuestionCard({
   question,
   index,
   error,
+  focusOnMount = false,
   onChange,
+  onEndGroup,
   onDuplicate,
   onDelete,
 }: {
   question: Question;
   index: number;
   error?: string | undefined;
-  onChange: (question: Question) => void;
+  focusOnMount?: boolean;
+  /** `group` collapses consecutive keystrokes in one field into a single undo step. */
+  onChange: (question: Question, group?: string) => void;
+  onEndGroup: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: question.id,
+  });
+  const optionInputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const labelInput = useRef<HTMLInputElement>(null);
+
+  // A question you just added should be ready to type into.
+  useEffect(() => {
+    if (focusOnMount) labelInput.current?.focus();
+  }, [focusOnMount]);
+
   const options = question.options ?? [];
   const hint = HINTS[question.type];
 
-  const patch = (changes: Partial<Question>) => onChange({ ...question, ...changes });
+  const patch = (changes: Partial<Question>, group?: string) =>
+    onChange({ ...question, ...changes }, group);
 
-  const setOptionText = (id: string, text: string) =>
-    patch({ options: options.map((o) => (o.id === id ? { ...o, text } : o)) });
+  const focusOption = (id: string) =>
+    requestAnimationFrame(() => optionInputs.current[id]?.focus());
+
+  const insertOptionAfter = (afterIndex?: number) => {
+    const option = blankOption();
+    const next = [...options];
+    next.splice(afterIndex === undefined ? next.length : afterIndex + 1, 0, option);
+    patch({ options: next });
+    focusOption(option.id);
+  };
+
+  const removeOption = (option: Option, at: number) => {
+    patch({ options: options.filter((o) => o.id !== option.id) });
+    const previous = options[at - 1] ?? options[at + 1];
+    if (previous) focusOption(previous.id);
+  };
+
+  // Enter appends the next option, Backspace on an empty one deletes it —
+  // the flow you get in every list editor worth using.
+  const onOptionKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+    option: Option,
+    at: number,
+  ) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      insertOptionAfter(at);
+    } else if (event.key === "Backspace" && option.text === "" && options.length > 1) {
+      event.preventDefault();
+      removeOption(option, at);
+    }
+  };
 
   return (
     <div
+      ref={setNodeRef}
       id={questionAnchor(question.id)}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         "flex flex-col gap-4 rounded-lg bg-card p-6",
         error ? "shadow-[0_0_0_1px_var(--color-primary)]" : "shadow-xs",
+        isDragging && "z-10 opacity-45",
       )}
     >
       <div className="flex flex-wrap items-center gap-3">
-        {/* B5 turns this into a real drag handle. */}
-        <span className="p-0.5 text-muted-foreground/70" title="Reorder (coming with drag & drop)">
+        <button
+          type="button"
+          className="cursor-grab p-0.5 text-muted-foreground/70 hover:text-primary"
+          title="Drag to reorder"
+          aria-label={`Reorder question ${index + 1}`}
+          {...attributes}
+          {...listeners}
+        >
           <GripVertical className="h-3.5 w-3.5" />
-        </span>
+        </button>
         <span className="grid h-[22px] w-[22px] place-items-center rounded-full bg-primary/20 text-[11px] text-primary">
           {index + 1}
         </span>
@@ -140,8 +199,10 @@ export function QuestionCard({
       </div>
 
       <Input
+        ref={labelInput}
         value={question.text}
-        onChange={(event) => patch({ text: event.target.value })}
+        onChange={(event) => patch({ text: event.target.value }, `${question.id}:text`)}
+        onBlur={onEndGroup}
         placeholder="Ask a question"
         aria-label={`Question ${index + 1} label`}
         className="h-11 text-[15px]"
@@ -160,8 +221,22 @@ export function QuestionCard({
                 )}
               />
               <Input
+                ref={(element) => {
+                  optionInputs.current[option.id] = element;
+                }}
                 value={option.text}
-                onChange={(event) => setOptionText(option.id, event.target.value)}
+                onChange={(event) =>
+                  patch(
+                    {
+                      options: options.map((o) =>
+                        o.id === option.id ? { ...o, text: event.target.value } : o,
+                      ),
+                    },
+                    `${option.id}:text`,
+                  )
+                }
+                onKeyDown={(event) => onOptionKeyDown(event, option, optionIndex)}
+                onBlur={onEndGroup}
                 placeholder={`Option ${optionIndex + 1}`}
                 aria-label={`Option ${optionIndex + 1}`}
                 className="h-9 flex-1 text-[13px]"
@@ -172,7 +247,7 @@ export function QuestionCard({
                 className="h-8 w-8 text-muted-foreground"
                 title="Remove option"
                 aria-label={`Remove option ${optionIndex + 1}`}
-                onClick={() => patch({ options: options.filter((o) => o.id !== option.id) })}
+                onClick={() => removeOption(option, optionIndex)}
               >
                 <X className="h-3.5 w-3.5" />
               </Button>
@@ -181,7 +256,7 @@ export function QuestionCard({
           <Button
             variant="ghost"
             className="h-8 self-start px-2 text-primary"
-            onClick={() => patch({ options: [...options, blankOption()] })}
+            onClick={() => insertOptionAfter()}
           >
             + Add option
           </Button>

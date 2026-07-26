@@ -1,21 +1,39 @@
 "use client";
 
-import { CircleAlert, Eye } from "lucide-react";
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CircleAlert, Eye, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { QuestionCard, seedOptions, TYPE_OPTIONS } from "@/components/builder/question-card";
+import { useBuilder } from "@/components/builder/use-builder";
 import { Segmented } from "@/components/segmented";
 import { SiteHeader } from "@/components/site-header";
 import { BuilderSkeleton } from "@/components/skeletons";
 import { NotFoundScreen } from "@/components/not-found-screen";
 import { SurveyForm } from "@/components/survey/survey-form";
 import { Button } from "@/components/ui/button";
+import { setBuilderActions } from "@/lib/builder-actions";
 import { pluralize, relativeTime } from "@/lib/format";
-import { getSurveyById, publishSurvey, saveDraft } from "@/lib/survey";
+import { generateShareableLink, publishSurvey } from "@/lib/survey";
 import { issuesByQuestion, publishIssues, TITLE_ANCHOR } from "@/lib/validation";
-import type { Question, QuestionType, Survey, SurveyContent } from "@/types/survey";
+import type { DisplayMode, Question, QuestionType } from "@/types/survey";
 
 export default function BuilderPage() {
   return (
@@ -32,79 +50,101 @@ function Builder() {
   const router = useRouter();
   const id = typeof params.id === "string" ? params.id : "";
 
-  // undefined = still reading localStorage, null = confirmed missing
-  const [survey, setSurvey] = useState<Survey | null | undefined>();
+  const builder = useBuilder(id);
+  const { survey, edit, endGroup, undo, redo, canUndo, canRedo } = builder;
+
   const [mode, setMode] = useState<Mode>("edit");
   const [showErrors, setShowErrors] = useState(false);
-  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [focusQuestionId, setFocusQuestionId] = useState<string | null>(null);
 
-  useEffect(() => {
-    setSurvey(id ? (getSurveyById(id) ?? null) : null);
-  }, [id]);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
-  // ponytail: B2 replaces this write-through with a ~2s heartbeat. Persisting
-  // on every keystroke is wrong for storage churn, not for correctness.
-  const editDraft = useCallback((change: (draft: SurveyContent) => SurveyContent) => {
-    setSurvey((current) => {
-      if (!current) return current;
-      const draft = change(current.draft);
-      saveDraft(current.id, draft);
-      setSavedAt(new Date().toISOString());
-      return { ...current, draft };
-    });
-  }, []);
-
-  if (survey === undefined) return <BuilderSkeleton />;
-  if (survey === null) return <NotFoundScreen variant="missing" />;
-
-  const draft = survey.draft;
-  const issues = publishIssues(draft);
+  const draft = survey?.draft;
+  const issues = draft ? publishIssues(draft) : [];
   const questionErrors = issuesByQuestion(issues);
-  const dirty =
-    survey.status === "published" && JSON.stringify(survey.published) !== JSON.stringify(draft);
-  const publishedAgo = survey.publishedAt ? relativeTime(survey.publishedAt) : "";
+  const dirty = Boolean(
+    survey?.status === "published" && JSON.stringify(survey.published) !== JSON.stringify(draft),
+  );
+  const publishedAgo = survey?.publishedAt ? relativeTime(survey.publishedAt) : "";
+  const primaryLabel =
+    survey?.status === "draft" ? "Publish" : dirty ? "Update live version" : "Share link";
 
   const addQuestion = (type: QuestionType) => {
-    const question: Question = {
-      id: crypto.randomUUID(),
-      type,
-      text: "",
-      required: false,
-    };
+    if (!draft) return;
+    const question: Question = { id: crypto.randomUUID(), type, text: "", required: false };
     const options = seedOptions(type);
     if (options) question.options = options;
-    editDraft((current) => ({ ...current, questions: [...current.questions, question] }));
+    setFocusQuestionId(question.id);
+    edit({ ...draft, questions: [...draft.questions, question] });
   };
 
-  const updateQuestion = (updated: Question) =>
-    editDraft((current) => ({
-      ...current,
-      questions: current.questions.map((q) => (q.id === updated.id ? updated : q)),
-    }));
+  const updateQuestion = (updated: Question, group?: string) => {
+    if (!draft) return;
+    edit(
+      {
+        ...draft,
+        questions: draft.questions.map((q) => (q.id === updated.id ? updated : q)),
+      },
+      group,
+    );
+  };
 
-  const duplicateQuestion = (question: Question) =>
-    editDraft((current) => {
-      const copy: Question = {
-        ...structuredClone(question),
-        id: crypto.randomUUID(),
-        text: `${question.text} (copy)`,
-      };
-      if (copy.options) copy.options = copy.options.map((o) => ({ ...o, id: crypto.randomUUID() }));
-      const questions = [...current.questions];
-      questions.splice(current.questions.indexOf(question) + 1, 0, copy);
-      return { ...current, questions };
-    });
+  const duplicateQuestion = (question: Question) => {
+    if (!draft) return;
+    const copy: Question = {
+      ...structuredClone(question),
+      id: crypto.randomUUID(),
+      text: `${question.text} (copy)`,
+    };
+    if (copy.options) copy.options = copy.options.map((o) => ({ ...o, id: crypto.randomUUID() }));
+    const questions = [...draft.questions];
+    questions.splice(draft.questions.indexOf(question) + 1, 0, copy);
+    edit({ ...draft, questions });
+  };
 
-  const deleteQuestion = (questionId: string) =>
-    editDraft((current) => ({
-      ...current,
-      questions: current.questions.filter((q) => q.id !== questionId),
-    }));
+  // No confirm dialog: autosave plus one undo beats a modal for a small change.
+  const deleteQuestion = (question: Question) => {
+    if (!draft) return;
+    edit({ ...draft, questions: draft.questions.filter((q) => q.id !== question.id) });
+    toast("Question removed", { action: { label: "Undo", onClick: undo }, duration: 5000 });
+  };
+
+  const onDragEnd = (event: DragEndEvent) => {
+    if (!draft) return;
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const from = draft.questions.findIndex((q) => q.id === active.id);
+    const to = draft.questions.findIndex((q) => q.id === over.id);
+    if (from < 0 || to < 0) return;
+    edit({ ...draft, questions: arrayMove(draft.questions, from, to) });
+  };
+
+  const setDisplayMode = (displayMode: DisplayMode) => {
+    if (draft) edit({ ...draft, displayMode });
+  };
+
+  const discardChanges = () => {
+    if (!survey?.published) return;
+    // Routed through edit() rather than the storage helper so ⌘Z can undo it.
+    edit(structuredClone(survey.published));
+    toast.success("Draft reverted to the live version");
+  };
+
+  const copyShareLink = () => {
+    if (!survey) return;
+    void navigator.clipboard.writeText(generateShareableLink(survey.id));
+    toast.success("Link copied to clipboard");
+  };
 
   // B3 layers the Update/Discard/Share dialogs and the change list on top.
   const handlePublish = () => {
+    if (!survey) return;
     if (survey.status === "published" && !dirty) {
-      router.push(`/survey/${survey.id}`);
+      copyShareLink();
       return;
     }
     if (issues.length > 0) {
@@ -114,8 +154,9 @@ function Builder() {
       requestAnimationFrame(() => focusAnchor(issues[0]?.anchorId));
       return;
     }
+    builder.flush();
     const published = publishSurvey(survey.id);
-    if (published) setSurvey(published);
+    if (published) builder.replaceSurvey(published);
     setShowErrors(false);
     toast.success(
       survey.status === "published"
@@ -124,8 +165,77 @@ function Builder() {
     );
   };
 
-  const primaryLabel =
-    survey.status === "draft" ? "Publish" : dirty ? "Update live version" : "Share link";
+  // Keep the palette pointed at the live handlers without re-registering.
+  const latest = useRef({
+    handlePublish,
+    setMode,
+    mode,
+    addQuestion,
+    discardChanges,
+    copyShareLink,
+    survey,
+    dirty,
+    primaryLabel,
+  });
+  latest.current = {
+    handlePublish,
+    setMode,
+    mode,
+    addQuestion,
+    discardChanges,
+    copyShareLink,
+    survey,
+    dirty,
+    primaryLabel,
+  };
+
+  useEffect(() => {
+    setBuilderActions({
+      publish: () => latest.current.handlePublish(),
+      togglePreview: () =>
+        latest.current.setMode(latest.current.mode === "edit" ? "preview" : "edit"),
+      addQuestion: (type) => {
+        latest.current.setMode("edit");
+        latest.current.addQuestion(type);
+      },
+      discard: () => latest.current.discardChanges(),
+      copyShareLink: () => latest.current.copyShareLink(),
+      openResults: () => router.push(`/survey/${latest.current.survey?.id}/responses`),
+      state: () => ({
+        primaryLabel: latest.current.primaryLabel,
+        canDiscard: latest.current.dirty,
+        canShare: latest.current.survey?.status === "published",
+        surveyId: latest.current.survey?.id ?? "",
+      }),
+    });
+    return () => setBuilderActions(null);
+  }, [router]);
+
+  // Builder shortcuts. B7 adds the respond-page keys and the focus rules.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (document.querySelector("[role='dialog'],[role='alertdialog']")) return;
+      const key = event.key.toLowerCase();
+
+      if (key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (key === "enter") {
+        event.preventDefault();
+        latest.current.handlePublish();
+      } else if (key === "p") {
+        event.preventDefault();
+        latest.current.setMode(latest.current.mode === "edit" ? "preview" : "edit");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [undo, redo]);
+
+  if (survey === undefined) return <BuilderSkeleton />;
+  if (survey === null || !draft) return <NotFoundScreen variant="missing" />;
 
   const meta = `${pluralize(draft.questions.length, "question")} · ${
     survey.status !== "published"
@@ -145,8 +255,32 @@ function Builder() {
         )}
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-          {savedAt ? `Saved ${relativeTime(savedAt)}` : "All changes saved"}
+          {builder.savedLabel}
         </span>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-9 w-9"
+            title="Undo (⌘Z)"
+            aria-label="Undo"
+            disabled={!canUndo}
+            onClick={undo}
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-9 w-9"
+            title="Redo (⇧⌘Z)"
+            aria-label="Redo"
+            disabled={!canRedo}
+            onClick={redo}
+          >
+            <Redo2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
         <Segmented
           label="Builder mode"
           value={mode}
@@ -159,7 +293,9 @@ function Builder() {
         <Button variant="outline" asChild>
           <Link href={`/survey/${survey.id}/responses`}>Results</Link>
         </Button>
-        <Button onClick={handlePublish}>{primaryLabel}</Button>
+        <Button onClick={handlePublish} title="Publish ⌘↩">
+          {primaryLabel}
+        </Button>
       </SiteHeader>
 
       <main className="mx-auto max-w-[820px] px-6 pt-10 pb-32 md:px-8">
@@ -169,9 +305,8 @@ function Builder() {
               <input
                 id={TITLE_ANCHOR}
                 value={draft.title}
-                onChange={(event) =>
-                  editDraft((current) => ({ ...current, title: event.target.value }))
-                }
+                onChange={(event) => edit({ ...draft, title: event.target.value }, "title")}
+                onBlur={endGroup}
                 placeholder="Untitled survey"
                 aria-label="Survey title"
                 className="w-full border-b border-transparent bg-transparent py-2 font-heading text-[clamp(26px,3.6vw,36px)] tracking-tight outline-hidden hover:border-border focus:border-primary"
@@ -180,8 +315,9 @@ function Builder() {
                 rows={2}
                 value={draft.description}
                 onChange={(event) =>
-                  editDraft((current) => ({ ...current, description: event.target.value }))
+                  edit({ ...draft, description: event.target.value }, "description")
                 }
+                onBlur={endGroup}
                 placeholder="Add a short description — respondents see this first"
                 aria-label="Survey description"
                 className="w-full resize-none border-b border-transparent bg-transparent py-2 text-[15px] leading-relaxed text-muted-foreground outline-hidden hover:border-border focus:border-primary"
@@ -191,20 +327,50 @@ function Builder() {
                   Give the survey a title before publishing.
                 </p>
               )}
+
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <span className="text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+                  How respondents move through the survey
+                </span>
+                <Segmented
+                  label="How respondents move through the survey"
+                  value={draft.displayMode}
+                  onChange={setDisplayMode}
+                  options={[
+                    { value: "single-page", label: "All questions on one page" },
+                    { value: "one-per-page", label: "One question at a time" },
+                  ]}
+                />
+              </div>
             </div>
 
             <div id="question-list" className="flex flex-col gap-6">
-              {draft.questions.map((question, index) => (
-                <QuestionCard
-                  key={question.id}
-                  question={question}
-                  index={index}
-                  error={showErrors ? questionErrors.get(question.id) : undefined}
-                  onChange={updateQuestion}
-                  onDuplicate={() => duplicateQuestion(question)}
-                  onDelete={() => deleteQuestion(question.id)}
-                />
-              ))}
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={onDragEnd}
+              >
+                <SortableContext
+                  items={draft.questions.map((q) => q.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {draft.questions.map((question, index) => (
+                    <QuestionCard
+                      key={question.id}
+                      question={question}
+                      index={index}
+                      focusOnMount={
+                        question.id === focusQuestionId && index === draft.questions.length - 1
+                      }
+                      error={showErrors ? questionErrors.get(question.id) : undefined}
+                      onChange={updateQuestion}
+                      onEndGroup={endGroup}
+                      onDuplicate={() => duplicateQuestion(question)}
+                      onDelete={() => deleteQuestion(question)}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
 
               {draft.questions.length === 0 && (
                 <div className="rounded-lg border border-dashed px-8 py-14 text-center text-muted-foreground">
@@ -275,6 +441,11 @@ function Builder() {
               <CircleAlert className="h-3.5 w-3.5" />
               {issueLabel(issues.length)}
             </span>
+          )}
+          {dirty && (
+            <Button variant="ghost" className="text-primary" onClick={discardChanges}>
+              Discard changes
+            </Button>
           )}
           <Button variant="outline" onClick={() => setMode(mode === "edit" ? "preview" : "edit")}>
             {mode === "edit" ? "Preview" : "Back to editing"}

@@ -1,0 +1,124 @@
+import { expect, test, type Page } from "@playwright/test";
+import { draftSurvey, openPalette, seed } from "./support";
+import type { Question, Survey } from "@/types/survey";
+
+const question = (id: string, text: string): Question => ({
+  id,
+  type: "text",
+  text,
+  required: false,
+});
+
+function surveyWith(questions: Question[]): Survey {
+  const base = draftSurvey();
+  return { ...base, draft: { ...base.draft, title: "Ordered survey", questions } };
+}
+
+/** Reads the persisted draft, after nudging autosave to flush. */
+async function storedQuestions(page: Page): Promise<string[]> {
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  return page.evaluate(() => {
+    const [survey] = JSON.parse(localStorage.getItem("surveys") ?? "[]") as {
+      draft: { questions: { text: string }[] };
+    }[];
+    return survey?.draft.questions.map((q) => q.text) ?? [];
+  });
+}
+
+test("drag and drop reorder survives a reload", async ({ page }) => {
+  await seed(page, {
+    surveys: [
+      surveyWith([question("a", "First"), question("b", "Second"), question("c", "Third")]),
+    ],
+  });
+  await page.goto("/edit/draft-1");
+
+  // mouse.move takes viewport coordinates, so both handles must be on screen.
+  const source = (await page.getByRole("button", { name: "Reorder question 2" }).boundingBox())!;
+  const target = (await page.getByRole("button", { name: "Reorder question 1" }).boundingBox())!;
+
+  await page.mouse.move(source.x + 5, source.y + 5);
+  await page.mouse.down();
+  // dnd-kit needs intermediate moves to register the drag, not one jump.
+  await page.mouse.move(source.x + 5, source.y - 20, { steps: 5 });
+  await page.mouse.move(target.x + 5, target.y + 5, { steps: 15 });
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+
+  await expect(page.getByLabel("Question 1 label")).toHaveValue("Second");
+
+  // Let the autosave heartbeat land before reloading.
+  await page.waitForTimeout(2500);
+  await page.reload();
+  await expect(page.getByLabel("Question 1 label")).toHaveValue("Second");
+  await expect(page.getByLabel("Question 2 label")).toHaveValue("First");
+});
+
+test("reorder works from the keyboard alone", async ({ page }) => {
+  await seed(page, {
+    surveys: [surveyWith([question("a", "First"), question("b", "Second")])],
+  });
+  await page.goto("/edit/draft-1");
+
+  await page.getByRole("button", { name: "Reorder question 1" }).focus();
+  // Lift, move, drop — each step needs a frame to land.
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Space");
+
+  await expect(page.getByLabel("Question 1 label")).toHaveValue("Second");
+  expect(await storedQuestions(page)).toEqual(["Second", "First"]);
+});
+
+test("delete a question, undo from the toast, redo with the keyboard", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "Keep me")])] });
+  await page.goto("/edit/draft-1");
+
+  await page.getByRole("button", { name: "Delete question" }).click();
+  await expect(page.getByText("Question removed")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).first().click();
+  await expect(page.getByLabel("Question 1 label")).toHaveValue("Keep me");
+
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(page.getByLabel("Question 1 label")).toHaveCount(0);
+  expect(await storedQuestions(page)).toEqual([]);
+});
+
+test("typing then undoing reverts the whole word, not one letter", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([])] });
+  await page.goto("/edit/draft-1");
+
+  await page.getByLabel("Survey title").fill("");
+  await page.getByLabel("Survey title").pressSequentially("Quarterly", { delay: 20 });
+  await page.keyboard.press("ControlOrMeta+z");
+
+  await expect(page.getByLabel("Survey title")).toHaveValue("Ordered survey");
+});
+
+test("the command palette opens with the keyboard and navigates", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([])] });
+  await page.goto("/");
+
+  await openPalette(page);
+  await page.getByPlaceholder("Search surveys and actions…").fill("Ordered");
+  await page.keyboard.press("Enter");
+
+  await page.waitForURL(/\/edit\/draft-1/);
+  await expect(page.getByLabel("Survey title")).toHaveValue("Ordered survey");
+});
+
+test("builder-only palette actions are absent on the dashboard", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([])] });
+
+  await page.goto("/");
+  await openPalette(page);
+  await expect(page.getByText("Dashboard")).toBeVisible();
+  await expect(page.getByText("Toggle Edit / Preview")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.goto("/edit/draft-1");
+  await openPalette(page);
+  await expect(page.getByText("Toggle Edit / Preview")).toBeVisible();
+});

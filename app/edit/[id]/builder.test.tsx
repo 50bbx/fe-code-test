@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import BuilderPage from "./page";
@@ -29,6 +29,12 @@ function seedSurvey(overrides: Partial<Survey["draft"]> = {}) {
 
 const addQuestion = (label: string) => screen.getByRole("button", { name: `+ ${label}` });
 
+// Autosave is a trailing heartbeat; the tab going away flushes it immediately.
+// Driving that real path beats faking timers around user-event.
+const saved = () => act(() => document.dispatchEvent(new Event("visibilitychange")));
+
+const setup = () => userEvent.setup();
+
 // The design puts the primary action in both the header and the sticky footer.
 const publishButton = () => screen.getAllByRole("button", { name: "Publish" })[0]!;
 
@@ -38,29 +44,31 @@ beforeEach(() => {
 
 describe("adding questions", () => {
   it("creates the question as the type that was clicked", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey();
     render(<BuilderPage />);
 
     await user.click(addQuestion("Text"));
+    saved();
 
     expect(getSurveyById("s1")?.draft.questions[0]?.type).toBe("text");
   });
 
   it("seeds two blank option rows for a choice type", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey();
     render(<BuilderPage />);
 
     await user.click(addQuestion("Single choice"));
+    saved();
 
-    expect(screen.getByLabelText("Option 1")).toBeInTheDocument();
-    expect(screen.getByLabelText("Option 2")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Option 1" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Option 2" })).toBeInTheDocument();
     expect(getSurveyById("s1")?.draft.questions[0]?.options).toHaveLength(2);
   });
 
   it("replaces the empty-state placeholder once a question exists", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey();
     render(<BuilderPage />);
     expect(screen.getByText("No questions yet")).toBeInTheDocument();
@@ -73,7 +81,7 @@ describe("adding questions", () => {
 
 describe("question card actions", () => {
   it("duplicates a question into an independent copy", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({
       questions: [
         {
@@ -91,6 +99,7 @@ describe("question card actions", () => {
     render(<BuilderPage />);
 
     await user.click(screen.getByRole("button", { name: "Duplicate question" }));
+    saved();
 
     const questions = getSurveyById("s1")?.draft.questions ?? [];
     expect(questions.map((q) => q.text)).toEqual(["Pick some", "Pick some (copy)"]);
@@ -99,22 +108,24 @@ describe("question card actions", () => {
   });
 
   it("toggles a question between required and optional", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "Why?", required: false }] });
     render(<BuilderPage />);
 
     await user.click(screen.getByRole("button", { name: "Optional" }));
+    saved();
 
     expect(getSurveyById("s1")?.draft.questions[0]?.required).toBe(true);
     expect(screen.getByRole("button", { name: "Required" })).toBeInTheDocument();
   });
 
   it("deletes a question", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "Why?", required: false }] });
     render(<BuilderPage />);
 
     await user.click(screen.getByRole("button", { name: "Delete question" }));
+    saved();
 
     expect(getSurveyById("s1")?.draft.questions).toEqual([]);
   });
@@ -122,22 +133,24 @@ describe("question card actions", () => {
 
 describe("autosave", () => {
   it("persists title edits without any explicit save", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({ title: "" });
     render(<BuilderPage />);
 
     await user.type(screen.getByLabelText("Survey title"), "Quarterly check-in");
+    saved();
 
     expect(getSurveyById("s1")?.draft.title).toBe("Quarterly check-in");
   });
 
   it("never touches the published snapshot", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "Why?", required: false }] });
     render(<BuilderPage />);
     await user.click(publishButton());
 
     await user.type(screen.getByLabelText("Survey title"), " v2");
+    saved();
 
     expect(getSurveyById("s1")?.published?.title).toBe("Team pulse");
     expect(getSurveyById("s1")?.draft.title).toBe("Team pulse v2");
@@ -156,7 +169,7 @@ describe("publish validation", () => {
   });
 
   it("reports a missing title and a missing question, and does not publish", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({ title: "" });
     render(<BuilderPage />);
 
@@ -168,7 +181,7 @@ describe("publish validation", () => {
   });
 
   it("marks the offending question card with the options rule", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({
       questions: [
         {
@@ -191,7 +204,7 @@ describe("publish validation", () => {
   });
 
   it("publishes a valid draft and strips the blank option row", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({
       questions: [
         {
@@ -220,7 +233,7 @@ describe("publish validation", () => {
 
 describe("preview", () => {
   it("renders unsaved keystrokes and records nothing", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "", required: false }] });
     render(<BuilderPage />);
 
@@ -233,7 +246,7 @@ describe("preview", () => {
   });
 
   it("returns to the editor with the draft intact", async () => {
-    const user = userEvent.setup();
+    const user = setup();
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "Kept", required: false }] });
     render(<BuilderPage />);
 
@@ -241,5 +254,158 @@ describe("preview", () => {
     await user.click(screen.getByRole("tab", { name: "Edit" }));
 
     expect(screen.getByLabelText("Question 1 label")).toHaveValue("Kept");
+  });
+});
+
+describe("option keyboard flow", () => {
+  it("appends and focuses the next option on Enter", async () => {
+    const user = setup();
+    seedSurvey();
+    render(<BuilderPage />);
+    await user.click(addQuestion("Single choice"));
+
+    await user.type(screen.getByRole("textbox", { name: "Option 1" }), "Yes{Enter}");
+
+    expect(screen.getByRole("textbox", { name: "Option 3" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Option 2" })).toHaveFocus());
+  });
+
+  it("removes an empty option on Backspace and steps back", async () => {
+    const user = setup();
+    seedSurvey({
+      questions: [
+        {
+          id: "q1",
+          type: "radio",
+          text: "Pick",
+          required: false,
+          options: [
+            { id: "o1", text: "Yes" },
+            { id: "o2", text: "" },
+          ],
+        },
+      ],
+    });
+    render(<BuilderPage />);
+
+    await user.click(screen.getByRole("textbox", { name: "Option 2" }));
+    await user.keyboard("{Backspace}");
+
+    expect(screen.queryByRole("textbox", { name: "Option 2" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Option 1" })).toHaveFocus());
+  });
+
+  it("leaves a filled option alone on Backspace", async () => {
+    const user = setup();
+    seedSurvey({
+      questions: [
+        {
+          id: "q1",
+          type: "radio",
+          text: "Pick",
+          required: false,
+          options: [
+            { id: "o1", text: "Yes" },
+            { id: "o2", text: "No" },
+          ],
+        },
+      ],
+    });
+    render(<BuilderPage />);
+
+    await user.click(screen.getByRole("textbox", { name: "Option 2" }));
+    await user.keyboard("{Backspace}");
+
+    expect(screen.getByRole("textbox", { name: "Option 2" })).toHaveValue("N");
+  });
+});
+
+describe("new question focus", () => {
+  it("puts the caret in the new question's label", async () => {
+    const user = setup();
+    seedSurvey();
+    render(<BuilderPage />);
+
+    await user.click(addQuestion("Text"));
+
+    expect(screen.getByLabelText("Question 1 label")).toHaveFocus();
+  });
+});
+
+describe("display mode", () => {
+  it("stores the respondent pacing on the draft", async () => {
+    const user = setup();
+    seedSurvey();
+    render(<BuilderPage />);
+
+    await user.click(screen.getByRole("tab", { name: "One question at a time" }));
+    saved();
+
+    expect(getSurveyById("s1")?.draft.displayMode).toBe("one-per-page");
+  });
+
+  it("previews the stepper once the mode is switched", async () => {
+    const user = setup();
+    seedSurvey({
+      questions: [
+        { id: "q1", type: "text", text: "First", required: false },
+        { id: "q2", type: "text", text: "Second", required: false },
+      ],
+    });
+    render(<BuilderPage />);
+
+    await user.click(screen.getByRole("tab", { name: "One question at a time" }));
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+
+    expect(screen.getByText("Question 1 of 2")).toBeInTheDocument();
+    expect(screen.queryByText("Second")).not.toBeInTheDocument();
+  });
+});
+
+describe("undo and redo", () => {
+  it("restores a deleted question from the toast", async () => {
+    const user = setup();
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Keep me", required: false }] });
+    render(<BuilderPage />);
+
+    await user.click(screen.getByRole("button", { name: "Delete question" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    saved();
+
+    expect(getSurveyById("s1")?.draft.questions.map((q) => q.text)).toEqual(["Keep me"]);
+  });
+
+  it("restores a deleted question from the header button", async () => {
+    const user = setup();
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Keep me", required: false }] });
+    render(<BuilderPage />);
+
+    await user.click(screen.getByRole("button", { name: "Delete question" }));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    saved();
+
+    expect(getSurveyById("s1")?.draft.questions).toHaveLength(1);
+  });
+
+  it("disables undo and redo at the ends of the stack", () => {
+    seedSurvey();
+    render(<BuilderPage />);
+
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+  });
+
+  it("leaves the published snapshot alone when undoing after a publish", async () => {
+    const user = setup();
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Live one", required: false }] });
+    render(<BuilderPage />);
+    await user.click(publishButton());
+
+    await user.click(screen.getByRole("button", { name: "Delete question" }));
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    saved();
+
+    expect(getSurveyById("s1")?.published?.questions).toHaveLength(1);
+    expect(getSurveyById("s1")?.draft.questions).toHaveLength(1);
   });
 });
