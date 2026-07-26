@@ -36,18 +36,6 @@ else was built against:
 
 I then handed the plan to a Claude Code agent to build.
 
-### Delivery
-
-The build ran in five waves, each ending in a hard stop: a checkpoint report
-with commit hashes, a manual test script, and the test-suite status. I reviewed
-each wave before the next one started. That pacing is what kept a large plan
-honest — every wave was something I had actually clicked through, not just
-something that compiled.
-
-Each task landed as its own commit (`feat(B3): …`), except where two tasks were
-genuinely the same module and splitting them would have meant inventing
-intermediate states that never existed.
-
 ---
 
 ## 2. What I optimised for
