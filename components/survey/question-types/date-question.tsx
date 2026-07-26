@@ -44,7 +44,7 @@ export function DateQuestion({ question, value, onChange }: DateQuestionProps) {
           mode="single"
           selected={date}
           onSelect={handleSelect}
-          initialFocus
+          autoFocus
         />
       </PopoverContent>
     </Popover>
