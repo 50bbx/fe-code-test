@@ -1,4 +1,4 @@
-import type { Question, QuestionType, Survey, SurveyContent, SurveyResponse } from "@/types/survey";
+import type { QuestionType, Survey, SurveyContent, SurveyResponse } from "@/types/survey";
 
 /**
  * The only module that touches localStorage. Everything else goes through here.
@@ -9,16 +9,6 @@ import type { Question, QuestionType, Survey, SurveyContent, SurveyResponse } fr
 
 export const STORAGE_KEY = "surveys";
 export const RESPONSES_STORAGE_KEY = "survey_responses";
-
-export const QUESTION_TYPES: readonly QuestionType[] = [
-  "text",
-  "radio",
-  "checkbox",
-  "singleselect",
-  "multiselect",
-  "rating",
-  "date",
-];
 
 const CHOICE_TYPES = new Set<QuestionType>(["radio", "checkbox", "singleselect", "multiselect"]);
 
@@ -66,56 +56,14 @@ function writeArray(key: string, value: unknown[]): void {
 
 // --------------------------------------------------------------- normalizing
 
-function normalizeQuestion(raw: unknown): Question | null {
-  if (!isRecord(raw) || typeof raw.id !== "string") return null;
-  const question: Question = {
-    id: raw.id,
-    type: QUESTION_TYPES.includes(raw.type as QuestionType) ? (raw.type as QuestionType) : "text",
-    text: typeof raw.text === "string" ? raw.text : "",
-    required: raw.required === true,
-  };
-  if (Array.isArray(raw.options)) {
-    question.options = raw.options.filter(isRecord).map((option) => ({
-      id: typeof option.id === "string" ? option.id : crypto.randomUUID(),
-      text: typeof option.text === "string" ? option.text : "",
-    }));
-  }
-  return question;
-}
-
-/** Legacy record: flat `{ id, title, description, questions, createdAt }`, no draft/published. */
-function migrateLegacySurvey(raw: Record<string, unknown>, id: string): Survey {
-  const content: SurveyContent = {
-    title: typeof raw.title === "string" ? raw.title : "",
-    description: typeof raw.description === "string" ? raw.description : "",
-    displayMode: "single-page",
-    questions: Array.isArray(raw.questions)
-      ? raw.questions.map(normalizeQuestion).filter((q): q is Question => q !== null)
-      : [],
-  };
-  const createdAt = typeof raw.createdAt === "string" ? raw.createdAt : new Date().toISOString();
-  // Legacy surveys were already shareable, so they land as published.
-  return {
-    id,
-    createdAt,
-    updatedAt: createdAt,
-    status: "published",
-    draft: content,
-    published: clone(content),
-    publishedAt: createdAt,
-  };
-}
-
 /**
- * Returns the record unchanged (same reference) when it is already in the new
- * shape, a migrated copy when it is legacy, and null when it is unreadable.
- * The reference check is what tells getSurveys whether a write-back is due.
+ * Anything that is not already in the current shape is unreadable — there is
+ * no conversion from older records.
  */
 function normalizeSurvey(raw: unknown): Survey | null {
   if (!isRecord(raw) || typeof raw.id !== "string") return null;
-  if (isRecord(raw.draft)) return raw as unknown as Survey;
-  if (!Array.isArray(raw.questions)) return null;
-  return migrateLegacySurvey(raw, raw.id);
+  if (!isRecord(raw.draft)) return null;
+  return raw as unknown as Survey;
 }
 
 function normalizeResponse(raw: unknown): SurveyResponse | null {
@@ -135,27 +83,15 @@ function normalizeResponse(raw: unknown): SurveyResponse | null {
 
 // ------------------------------------------------------------------- surveys
 
+/** Reading never writes: a record we cannot read is skipped, never dropped. */
 export function getSurveys(): Survey[] {
-  const raw = readArray(STORAGE_KEY);
-  const surveys: Survey[] = [];
-  let migrated = false;
-  let skipped = false;
-
-  for (const record of raw) {
-    const survey = normalizeSurvey(record);
-    if (!survey) {
-      console.warn("[survey] Skipping an unreadable survey record.", record);
-      skipped = true;
-      continue;
-    }
-    if (survey !== record) migrated = true;
-    surveys.push(survey);
-  }
-
-  // Persist the migration, but never let a write-back silently drop a record
-  // we merely failed to read.
-  if (migrated && !skipped) writeArray(STORAGE_KEY, surveys);
-  return surveys;
+  return readArray(STORAGE_KEY)
+    .map((record) => {
+      const survey = normalizeSurvey(record);
+      if (!survey) console.warn("[survey] Skipping an unreadable survey record.", record);
+      return survey;
+    })
+    .filter((survey): survey is Survey => survey !== null);
 }
 
 export function getSurveyById(id: string): Survey | undefined {

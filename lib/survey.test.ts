@@ -26,15 +26,13 @@ function seed(records: unknown[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
 }
 
-const LEGACY = {
-  id: "legacy-1",
+/** The pre-draft/published shape. No longer supported — read as unreadable. */
+const FLAT_RECORD = {
+  id: "flat-1",
   title: "Old survey",
   description: "Made before the draft/published split",
   createdAt: "2024-01-01T00:00:00.000Z",
-  questions: [
-    { id: "q1", type: "radio", text: "Pick one", options: [{ id: "o1", text: "A" }] },
-    { id: "q2", type: "text", text: "Say more", required: true },
-  ],
+  questions: [{ id: "q1", type: "text", text: "Say more", required: true }],
 };
 
 function draftWith(questions: Survey["draft"]["questions"], title = "Titled"): Survey {
@@ -57,76 +55,41 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("legacy migration", () => {
-  it("loads a legacy record as a published survey", () => {
-    seed([LEGACY]);
-
-    const [survey] = getSurveys();
-
-    expect(survey).toBeDefined();
-    expect(survey?.status).toBe("published");
-    expect(survey?.draft.title).toBe("Old survey");
-    expect(survey?.published?.title).toBe("Old survey");
-    expect(survey?.publishedAt).toBe(LEGACY.createdAt);
-    expect(survey?.draft.displayMode).toBe("single-page");
-  });
-
-  it("fills the required flag that legacy questions could omit", () => {
-    seed([LEGACY]);
-
-    const questions = getSurveys()[0]?.draft.questions ?? [];
-
-    expect(questions.map((q) => q.required)).toEqual([false, true]);
-  });
-
-  it("gives draft and published independent copies", () => {
-    seed([LEGACY]);
-    const survey = getSurveys()[0];
-    if (!survey) throw new Error("expected the migrated survey");
-
-    survey.draft.title = "Edited draft";
-
-    expect(survey.published?.title).toBe("Old survey");
-  });
-
-  it("persists the migration in place", () => {
-    seed([LEGACY]);
-
-    getSurveys();
-
-    expect(storedSurveys()[0]).toMatchObject({
-      status: "published",
-      draft: { title: "Old survey" },
-    });
-  });
-
-  it("does not rewrite storage once records are already migrated", () => {
-    seed([LEGACY]);
-    getSurveys();
-    const afterMigration = localStorage.getItem(STORAGE_KEY);
+describe("reading", () => {
+  it("never writes back", () => {
+    saveSurvey(draftWith([]));
+    const before = localStorage.getItem(STORAGE_KEY);
     const setItem = vi.spyOn(Storage.prototype, "setItem");
 
     getSurveys();
 
     expect(setItem).not.toHaveBeenCalled();
-    expect(localStorage.getItem(STORAGE_KEY)).toBe(afterMigration);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(before);
   });
 });
 
 describe("corrupt records", () => {
   it("skips an unreadable record and still lists the others", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    seed([LEGACY, { id: "broken" }, "not-an-object"]);
+    seed([draftWith([]), { id: "broken" }, "not-an-object"]);
 
     const surveys = getSurveys();
 
-    expect(surveys.map((s) => s.id)).toEqual(["legacy-1"]);
+    expect(surveys.map((s) => s.id)).toEqual(["s1"]);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it("skips a record in the old flat shape rather than converting it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    seed([draftWith([]), FLAT_RECORD]);
+
+    expect(getSurveys().map((s) => s.id)).toEqual(["s1"]);
     expect(warn).toHaveBeenCalled();
   });
 
   it("does not delete the records it could not read", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    seed([LEGACY, { id: "broken" }]);
+    seed([draftWith([]), { id: "broken" }]);
 
     getSurveys();
 
