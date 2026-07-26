@@ -37,7 +37,7 @@ export function MultiselectQuestion({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2 min-h-[2.5rem]">
+      <div className="flex flex-wrap gap-2 min-h-10">
         {selectedOptions?.map((option) => (
           <Badge
             key={option.id}

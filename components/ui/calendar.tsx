@@ -38,7 +38,7 @@ function Calendar({
         weekday:
           'w-9 rounded-md text-[0.8rem] font-normal text-muted-foreground',
         week: 'mt-2 flex w-full',
-        day: 'relative h-9 w-9 p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent [&:has([aria-selected].day-outside)]:bg-accent/50',
+        day: 'relative h-9 w-9 p-0 text-center text-sm focus-within:relative focus-within:z-20 has-aria-[selected]:bg-accent [&:has([aria-selected].day-outside)]:bg-accent/50',
         day_button: cn(
           buttonVariants({ variant: 'ghost' }),
           'h-9 w-9 p-0 font-normal aria-selected:opacity-100'

@@ -23,7 +23,7 @@ export function RatingQuestion({ question, value = 0, onChange }: RatingQuestion
             type="button"
             className={cn(
               "rounded-md p-2 hover:bg-accent transition-colors",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             )}
             onClick={() => onChange(starNumber)}
           >
