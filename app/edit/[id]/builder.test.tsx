@@ -589,3 +589,61 @@ describe("touched-field error timing", () => {
     expect(screen.getByText("This question needs a label.")).toBeInTheDocument();
   });
 });
+
+describe("duplicate options", () => {
+  it("blocks publish and names the repeated option", async () => {
+    const user = setup();
+    seedSurvey({
+      questions: [
+        {
+          id: "q1",
+          type: "radio",
+          text: "Pick",
+          required: false,
+          options: [
+            { id: "o1", text: "Yes" },
+            { id: "o2", text: "No" },
+            { id: "o3", text: "yes" },
+          ],
+        },
+      ],
+    });
+    render(<BuilderPage />);
+
+    await user.click(publishButton());
+
+    const card = document.getElementById("question-q1");
+    expect(
+      within(card as HTMLElement).getByText(
+        "“yes” is listed twice — give each option different text.",
+      ),
+    ).toBeInTheDocument();
+    expect(getSurveyById("s1")?.status).toBe("draft");
+  });
+
+  it("publishes once the duplicate is reworded", async () => {
+    const user = setup();
+    seedSurvey({
+      questions: [
+        {
+          id: "q1",
+          type: "radio",
+          text: "Pick",
+          required: false,
+          options: [
+            { id: "o1", text: "Yes" },
+            { id: "o2", text: "Yes" },
+          ],
+        },
+      ],
+    });
+    render(<BuilderPage />);
+    await user.click(publishButton());
+
+    await user.clear(screen.getByRole("textbox", { name: "Option 2" }));
+    await user.type(screen.getByRole("textbox", { name: "Option 2" }), "No");
+    await user.click(publishButton());
+
+    expect(getSurveyById("s1")?.status).toBe("published");
+  });
+});

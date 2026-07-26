@@ -95,6 +95,57 @@ describe("choice options", () => {
     expect(issues).toEqual([]);
   });
 
+  it("rejects two options with the same text", () => {
+    const issues = publishIssues(
+      content({ questions: [question({ type: "radio", options: options("Yes", "No", "Yes") })] }),
+    );
+
+    expect(issues.map((i) => i.message)).toEqual([MESSAGES.duplicateOption("Yes")]);
+    expect(issues[0]?.target).toEqual({ kind: "question", questionId: "q1" });
+  });
+
+  it("treats options differing only by case as duplicates", () => {
+    const issues = publishIssues(
+      content({ questions: [question({ type: "multiselect", options: options("Yes", "yes") })] }),
+    );
+
+    expect(issues.map((i) => i.message)).toEqual([MESSAGES.duplicateOption("yes")]);
+  });
+
+  it("treats options differing only by surrounding whitespace as duplicates", () => {
+    const issues = publishIssues(
+      content({ questions: [question({ type: "checkbox", options: options("Yes", "  Yes  ") })] }),
+    );
+
+    expect(issues.map((i) => i.message)).toEqual([MESSAGES.duplicateOption("Yes")]);
+  });
+
+  it("does not treat two blank rows as duplicates of each other", () => {
+    const issues = publishIssues(
+      content({
+        questions: [question({ type: "radio", options: options("Yes", "No", "", "  ") })],
+      }),
+    );
+
+    expect(issues).toEqual([]);
+  });
+
+  it("still reports a duplicate when a blank row is also present", () => {
+    const issues = publishIssues(
+      content({ questions: [question({ type: "radio", options: options("Yes", "Yes", "") })] }),
+    );
+
+    expect(issues.map((i) => i.message)).toEqual([MESSAGES.duplicateOption("Yes")]);
+  });
+
+  it("passes when every option is distinct", () => {
+    const issues = publishIssues(
+      content({ questions: [question({ type: "radio", options: options("Yes", "No", "Maybe") })] }),
+    );
+
+    expect(issues).toEqual([]);
+  });
+
   it("reports the missing label instead of the options when both are wrong", () => {
     const issues = publishIssues(
       content({ questions: [question({ type: "radio", text: "", options: [] })] }),

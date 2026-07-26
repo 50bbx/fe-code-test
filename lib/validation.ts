@@ -15,6 +15,8 @@ export const MESSAGES = {
   noQuestions: "Add at least one question.",
   questionLabel: "This question needs a label.",
   options: "Give respondents at least two options.",
+  /** Names the offender — "fix the duplicate" is useless without knowing which. */
+  duplicateOption: (text: string) => `“${text}” is listed twice — give each option different text.`,
 } as const;
 
 const questionSchema = z
@@ -31,9 +33,29 @@ const questionSchema = z
       return;
     }
     if (!isChoiceType(question.type)) return;
+
     const filled = (question.options ?? []).filter((option) => option.text.trim() !== "");
     if (filled.length < 2) {
       ctx.addIssue({ code: "custom", message: MESSAGES.options, path: ["options"] });
+      return;
+    }
+
+    // Two options a respondent cannot tell apart are a defect, not debris —
+    // so unlike blank rows these block instead of being stripped. Matched
+    // case-insensitively: "Yes" and "yes" are the same choice to a respondent.
+    const seen = new Set<string>();
+    for (const option of filled) {
+      const text = option.text.trim();
+      const key = text.toLowerCase();
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          message: MESSAGES.duplicateOption(text),
+          path: ["options"],
+        });
+        return;
+      }
+      seen.add(key);
     }
   });
 
