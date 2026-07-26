@@ -42,13 +42,13 @@ export function changeList(survey: Survey): string[] {
 
   for (const question of draft.questions) {
     const before = published.questions.find((q) => q.id === question.id);
-    if (!before) changes.push(`Added ${name(question)}`);
-    else if (!sameQuestion(before, question)) changes.push(`Edited ${name(question)}`);
+    if (!before) changes.push(`Added question ${name(question)}`);
+    else if (!sameQuestion(before, question)) changes.push(`Edited question ${name(question)}`);
   }
 
   for (const question of published.questions) {
     if (!draft.questions.some((q) => q.id === question.id)) {
-      changes.push(`Removed ${name(question)}`);
+      changes.push(`Removed question ${name(question)}`);
     }
   }
 

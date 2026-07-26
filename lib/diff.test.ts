@@ -83,7 +83,7 @@ describe("question changes", () => {
       questions: [...d.questions, question("b", "Second")],
     }));
 
-    expect(changeList(survey)).toEqual(["Added “Second”"]);
+    expect(changeList(survey)).toEqual(["Added question “Second”"]);
   });
 
   it("names an edited question", () => {
@@ -92,7 +92,7 @@ describe("question changes", () => {
       questions: [question("a", "First, reworded")],
     }));
 
-    expect(changeList(survey)).toEqual(["Edited “First, reworded”"]);
+    expect(changeList(survey)).toEqual(["Edited question “First, reworded”"]);
   });
 
   it("names a removed question", () => {
@@ -101,7 +101,7 @@ describe("question changes", () => {
       questions: [d.questions[0]!],
     }));
 
-    expect(changeList(survey)).toEqual(["Removed “Second”"]);
+    expect(changeList(survey)).toEqual(["Removed question “Second”"]);
   });
 
   it("falls back to a placeholder for an unlabelled question", () => {
@@ -110,7 +110,7 @@ describe("question changes", () => {
       questions: [question("a", "   ")],
     }));
 
-    expect(changeList(survey)).toEqual(["Added “Untitled question”"]);
+    expect(changeList(survey)).toEqual(["Added question “Untitled question”"]);
   });
 
   it("reports a reorder", () => {
@@ -147,7 +147,11 @@ describe("question changes", () => {
       questions: [question("b", "Second"), question("c", "Third")],
     }));
 
-    expect(changeList(survey)).toEqual(["Title changed", "Added “Third”", "Removed “First”"]);
+    expect(changeList(survey)).toEqual([
+      "Title changed",
+      "Added question “Third”",
+      "Removed question “First”",
+    ]);
   });
 });
 
@@ -173,7 +177,7 @@ describe("blank option rows", () => {
       questions: [choice(options("Yes", "Maybe", ""))],
     }));
 
-    expect(changeList(edited)).toEqual(["Edited “Pick one”"]);
+    expect(changeList(edited)).toEqual(["Edited question “Pick one”"]);
   });
 });
 
