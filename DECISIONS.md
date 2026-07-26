@@ -212,35 +212,6 @@ change. Plus the test suite and toolchain described above.
 
 ---
 
-## 7. Where I departed from the plan and the design
-
-The design bundle and the spec were inputs, not authorities. Each departure was
-a judgement call:
-
-- **No support for the old data model.** The spec asked for a migration from the
-  pre-draft/published records. I dropped it: this is a local prototype with no
-  real users to carry forward, and the migration was the only reason reading
-  storage ever wrote to it. Old records are now simply skipped, with a warning,
-  and left in place.
-- **No Results button in the builder header.** Reading responses is a different
-  job from authoring, and the button sat in a row of editing controls reading as
-  one of them. Results is a click away from the dashboard and from the command
-  palette.
-- **The toast is sonner's, not mine.** I first rebuilt it to match the design's
-  bespoke pill, complete with an accent dot. The dot was a pseudo-element on the
-  element sonner transforms while dragging, so clicking a toast tore it apart. I
-  reverted to sonner's own shape and animations and only pointed its theming
-  variables at our tokens. Fighting a library's internals is a bug waiting for a
-  version bump.
-- **No artificial loading delay.** The design prototype fakes ~420 ms of loading
-  on every navigation to show off its skeletons. Skeletons appear only while
-  hydration is genuinely pending.
-- **The active segmented tab has no outline.** The design's tinted fill is
-  enough, and the 1px inset ring I had added could not follow the container's
-  rounded, clipped edge.
-
----
-
 ## 8. Trade-offs I accepted
 
 - localStorage is the whole backend.
