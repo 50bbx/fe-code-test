@@ -3,6 +3,8 @@
 How I approached the Survey Builder task, what I chose to build, and what I
 deliberately left alone.
 
+I've given the app a name, Quorum.
+
 ---
 
 ## 1. How I worked
