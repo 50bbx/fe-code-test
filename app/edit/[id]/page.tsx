@@ -486,11 +486,15 @@ function Builder() {
             />
           </>
         )}
+
+        {/* A standing note about where this draft stands — page content, not
+            a control, so it reads at the end of the canvas rather than
+            crowding the toolbar. */}
+        <p className="mt-10 border-t pt-6 text-xs text-muted-foreground">{meta}</p>
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-15 border-t border-border/70 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[820px] flex-wrap items-center gap-6 px-6 py-4 md:px-8">
-          <span className="text-xs text-muted-foreground">{meta}</span>
           <div className="flex-1" />
           {showErrors && issues.length > 0 && (
             <span className="flex items-center gap-2 text-xs text-primary">
