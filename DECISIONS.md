@@ -68,11 +68,6 @@ plainly, and the two dead-end pages distinguish "this survey does not exist on
 this device" from "this survey is not accepting responses yet". Pretending
 otherwise would be the single most damaging thing the product could do.
 
-**Preview records nothing.** Previewing your own survey used to write a real
-response into your own results. Preview now renders the in-memory draft through
-the same components the respond page uses — live inputs, nothing persisted —
-so it stays faithful without polluting the data.
-
 **Validation only runs at publish.** Autosave never validates, so a
 half-finished draft is never nagged. Nothing is marked until the author actually
 attempts to publish; after that, a field that goes wrong later waits until you
@@ -108,13 +103,6 @@ intended.
 **Pure logic lives outside React.** Validation, the change-list diff, results
 aggregation, CSV generation and dashboard filtering are plain functions in
 `lib/`. They carry the bulk of the test suite and none of them need a DOM.
-
-**Preview mode is a URL parameter, not a nested route.** `?mode=preview` is
-reloadable and linkable, which a piece of component state would not be. I chose
-a query parameter over a `/edit/[id]/preview` route deliberately: a route change
-remounts the builder, which would discard the in-memory undo history and the
-pending autosave write. It uses `replace`, not `push`, so Back leaves the
-builder rather than walking through every toggle.
 
 **Design tokens map onto shadcn's variables.** The design's palette, fonts and
 radii were mapped onto the CSS variables shadcn already reads, rather than
@@ -216,3 +204,7 @@ Three worth recording, because each was found by a different mechanism:
 - Response filtering and cross-tabs on the Results page.
 - A real backend. Every honesty caveat in the product exists because there
   isn't one.
+- Address edge cases:
+    - Sonnet toast clashes with the undo redo and it is persisted with navigation
+    - Error handling is there but could be better
+- Add the ability  to put a live survey back to draft
