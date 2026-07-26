@@ -9,6 +9,7 @@ import { Segmented } from "@/components/segmented";
 import { SiteHeader } from "@/components/site-header";
 import { ResultsSkeleton } from "@/components/skeletons";
 import { NotFoundScreen } from "@/components/not-found-screen";
+import { ShareDialog } from "@/components/share-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,7 +28,7 @@ import {
   summarizeQuestions,
   type QuestionSummary,
 } from "@/lib/results";
-import { generateShareableLink, getSurveyById, getSurveyResponses } from "@/lib/survey";
+import { getSurveyById, getSurveyResponses } from "@/lib/survey";
 import type { Survey, SurveyContent, SurveyResponse } from "@/types/survey";
 
 export default function ResultsPage() {
@@ -49,6 +50,7 @@ function Results() {
   const [responses, setResponses] = useState<SurveyResponse[]>([]);
   const [tab, setTab] = useState<Tab>("summary");
   const [detailIndex, setDetailIndex] = useState<number | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     const loaded = id ? (getSurveyById(id) ?? null) : null;
@@ -73,11 +75,6 @@ function Results() {
   const stats = resultsStats(content, ordered, relativeTime);
   const detail = detailIndex === null ? null : rows[detailIndex];
 
-  const copyShareLink = async () => {
-    await navigator.clipboard.writeText(generateShareableLink(survey.id));
-    toast.success("Link copied to clipboard");
-  };
-
   const exportCsv = () => {
     downloadCsv(csvFilename(content.title), responsesToCsv(content, ordered));
     toast.success(`${pluralize(ordered.length, "response")} exported`);
@@ -89,7 +86,7 @@ function Results() {
         <Button variant="outline" asChild>
           <Link href={`/edit/${survey.id}`}>Edit survey</Link>
         </Button>
-        {isPublished && <Button onClick={copyShareLink}>Share</Button>}
+        {isPublished && <Button onClick={() => setShareOpen(true)}>Share</Button>}
       </SiteHeader>
 
       <main className="mx-auto max-w-[1000px] px-6 py-10 md:px-8">
@@ -147,7 +144,11 @@ function Results() {
         </div>
 
         {ordered.length === 0 ? (
-          <EmptyResults isPublished={isPublished} surveyId={survey.id} onCopyLink={copyShareLink} />
+          <EmptyResults
+            isPublished={isPublished}
+            surveyId={survey.id}
+            onShare={() => setShareOpen(true)}
+          />
         ) : tab === "summary" ? (
           <div className="flex flex-col gap-6">
             {summaries.map((summary) => (
@@ -185,6 +186,8 @@ function Results() {
           </div>
         )}
       </main>
+
+      <ShareDialog surveyId={survey.id} open={shareOpen} onOpenChange={setShareOpen} />
 
       <Dialog open={detail !== null} onOpenChange={(open) => !open && setDetailIndex(null)}>
         <DialogContent className="max-h-[82vh] gap-4 overflow-auto sm:max-w-[600px]">
@@ -305,11 +308,11 @@ function SummaryCard({ summary }: { summary: QuestionSummary }) {
 function EmptyResults({
   isPublished,
   surveyId,
-  onCopyLink,
+  onShare,
 }: {
   isPublished: boolean;
   surveyId: string;
-  onCopyLink: () => void;
+  onShare: () => void;
 }) {
   return (
     <div className="flex flex-col items-center gap-4 rounded-lg bg-card px-8 py-20 text-center shadow-xs">
@@ -322,7 +325,7 @@ function EmptyResults({
           : "Publish it to get a shareable link. Nothing is collected until then."}
       </p>
       {isPublished ? (
-        <Button onClick={onCopyLink}>Copy share link</Button>
+        <Button onClick={onShare}>Copy share link</Button>
       ) : (
         <Button asChild>
           <Link href={`/edit/${surveyId}`}>Open the editor</Link>

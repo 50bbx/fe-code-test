@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { Survey } from "@/types/survey";
 import { NavPending } from "@/components/nav-pending";
-import { Pencil, PlayCircle, Trash2, ListChecks } from "lucide-react";
+import { Pencil, Share2, Trash2, ListChecks } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { ShareDialog } from "@/components/share-dialog";
 
 interface SurveyCardProps {
   survey: Survey;
@@ -24,6 +26,9 @@ interface SurveyCardProps {
 }
 
 export function SurveyCard({ survey, onDelete }: SurveyCardProps) {
+  const [shareOpen, setShareOpen] = useState(false);
+  const isPublished = survey.status === "published";
+
   return (
     <Card className="p-6">
       <h2 className="text-xl font-semibold mb-2">{survey.draft.title || "Untitled survey"}</h2>
@@ -36,13 +41,18 @@ export function SurveyCard({ survey, onDelete }: SurveyCardProps) {
             <NavPending />
           </Link>
         </Button>
-        <Button size="sm" asChild>
-          <Link href={`/survey/${survey.id}`}>
-            <PlayCircle className="h-4 w-4 mr-2" />
-            Preview
-            <NavPending />
-          </Link>
-        </Button>
+        {/* A draft has no link worth sharing yet. */}
+        {isPublished && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary"
+            onClick={() => setShareOpen(true)}
+          >
+            <Share2 className="h-4 w-4 mr-2" />
+            Share link
+          </Button>
+        )}
         <Button variant="outline" size="sm" asChild>
           <Link href={`/survey/${survey.id}/responses`}>
             <ListChecks className="h-4 w-4 mr-2" />
@@ -77,6 +87,7 @@ export function SurveyCard({ survey, onDelete }: SurveyCardProps) {
           </AlertDialogContent>
         </AlertDialog>
       </div>
+      <ShareDialog surveyId={survey.id} open={shareOpen} onOpenChange={setShareOpen} />
     </Card>
   );
 }
