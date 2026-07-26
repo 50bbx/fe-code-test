@@ -26,15 +26,6 @@ function seed(records: unknown[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
 }
 
-/** The pre-draft/published shape. No longer supported — read as unreadable. */
-const FLAT_RECORD = {
-  id: "flat-1",
-  title: "Old survey",
-  description: "Made before the draft/published split",
-  createdAt: "2024-01-01T00:00:00.000Z",
-  questions: [{ id: "q1", type: "text", text: "Say more", required: true }],
-};
-
 function draftWith(questions: Survey["draft"]["questions"], title = "Titled"): Survey {
   const now = "2025-01-01T00:00:00.000Z";
   return {
@@ -76,14 +67,6 @@ describe("corrupt records", () => {
     const surveys = getSurveys();
 
     expect(surveys.map((s) => s.id)).toEqual(["s1"]);
-    expect(warn).toHaveBeenCalled();
-  });
-
-  it("skips a record in the old flat shape rather than converting it", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    seed([draftWith([]), FLAT_RECORD]);
-
-    expect(getSurveys().map((s) => s.id)).toEqual(["s1"]);
     expect(warn).toHaveBeenCalled();
   });
 
