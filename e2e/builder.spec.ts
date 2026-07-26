@@ -302,3 +302,23 @@ test("the bottom toolbar keeps every action on screen on a phone", async ({ page
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   }
 });
+
+test("publishing clears an empty option row out of the editor", async ({ page }) => {
+  const base = surveyWith([]);
+  await seed(page, { surveys: [{ ...base, draft: { ...base.draft, questions: [] } }] });
+  await page.goto("/edit/draft-1");
+
+  await page.getByRole("button", { name: "+ Single choice" }).click();
+  await page.getByRole("textbox", { name: "Question 1", exact: true }).fill("Pick one");
+  await page.getByRole("textbox", { name: "Option 1" }).fill("Yes");
+  await page.getByRole("textbox", { name: "Option 2" }).fill("No");
+  await page.getByRole("button", { name: "+ Add option" }).click();
+  await expect(page.getByRole("textbox", { name: "Option 3" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("button", { name: "Done" }).click();
+
+  // The row was never going to reach respondents; now it does not linger here.
+  await expect(page.getByRole("textbox", { name: "Option 3" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Option 2" })).toHaveValue("No");
+});

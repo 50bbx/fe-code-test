@@ -240,7 +240,7 @@ describe("publish validation", () => {
     ).toBeInTheDocument();
   });
 
-  it("publishes a valid draft and strips the blank option row", async () => {
+  it("publishes a valid draft and clears the blank option row from both copies", async () => {
     const user = setup();
     seedSurvey({
       questions: [
@@ -264,7 +264,8 @@ describe("publish validation", () => {
     const survey = getSurveyById("s1");
     expect(survey?.status).toBe("published");
     expect(survey?.published?.questions[0]?.options).toHaveLength(2);
-    expect(survey?.draft.questions[0]?.options).toHaveLength(3);
+    // Publishing tidies the draft too, so no empty row is left behind.
+    expect(survey?.draft.questions[0]?.options).toHaveLength(2);
   });
 });
 

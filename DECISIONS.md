@@ -76,8 +76,9 @@ attempts to publish; after that, a field that goes wrong later waits until you
 leave it before complaining.
 
 **Blank option rows are debris; duplicate options are a defect.** A blank row is
-what typing looks like mid-thought, so it never blocks publishing — it is
-stripped from the snapshot instead. Two options a respondent cannot tell apart
+what typing looks like mid-thought, so it never blocks publishing — publishing
+clears it, from the draft as well as the snapshot, so nothing empty is left
+sitting in the editor. Two options a respondent cannot tell apart
 are a real problem, so those block, and the message names the offender.
 Silently dropping one would change the author's intent invisibly.
 

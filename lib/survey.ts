@@ -166,9 +166,9 @@ export function saveDraft(id: string, draft: SurveyContent): Survey | undefined 
 }
 
 /**
- * Blank option rows are typing debris — they stay in the draft, never in the snapshot. Exported
- * because comparing a draft to its snapshot has to compare like with like, or a stray blank row
- * reads as an unpublished edit forever.
+ * Drops option rows with no text. Applied by `publishSurvey` to both copies, and exported because
+ * comparing a draft to its snapshot has to compare like with like — a row typed after publishing
+ * would otherwise read as an unpublished edit forever.
  */
 export function stripBlankOptions(content: SurveyContent): SurveyContent {
   return {
@@ -181,15 +181,24 @@ export function stripBlankOptions(content: SurveyContent): SurveyContent {
   };
 }
 
+/**
+ * Publishing tidies as it goes: blank option rows are cleared from the draft as well as the
+ * snapshot. Leaving them in the draft meant an empty row sat in the editor for good, invisible in
+ * the published survey but never going away.
+ */
 export function publishSurvey(id: string): Survey | undefined {
   const now = new Date().toISOString();
-  return updateSurvey(id, (survey) => ({
-    ...survey,
-    status: "published",
-    published: stripBlankOptions(clone(survey.draft)),
-    publishedAt: now,
-    updatedAt: now,
-  }));
+  return updateSurvey(id, (survey) => {
+    const content = stripBlankOptions(clone(survey.draft));
+    return {
+      ...survey,
+      status: "published",
+      draft: content,
+      published: clone(content),
+      publishedAt: now,
+      updatedAt: now,
+    };
+  });
 }
 
 /**

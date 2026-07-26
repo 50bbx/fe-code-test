@@ -117,7 +117,7 @@ describe("saveDraft", () => {
 });
 
 describe("publishSurvey", () => {
-  it("strips blank option rows from the snapshot but keeps them in the draft", () => {
+  it("clears blank option rows from the snapshot and from the draft", () => {
     saveSurvey(
       draftWith([
         {
@@ -138,7 +138,19 @@ describe("publishSurvey", () => {
     const survey = publishSurvey("s1");
 
     expect(survey?.published?.questions[0]?.options?.map((o) => o.text)).toEqual(["Yes", "No"]);
-    expect(survey?.draft.questions[0]?.options).toHaveLength(4);
+    expect(survey?.draft.questions[0]?.options?.map((o) => o.text)).toEqual(["Yes", "No"]);
+  });
+
+  it("leaves the draft and the snapshot as independent copies", () => {
+    saveSurvey(draftWith([]));
+    const survey = publishSurvey("s1");
+    if (!survey) {
+      throw new Error("expected the published survey");
+    }
+
+    survey.draft.title = "Edited after publishing";
+
+    expect(survey.published?.title).toBe("Titled");
   });
 
   it("marks the survey published and stamps publishedAt", () => {
