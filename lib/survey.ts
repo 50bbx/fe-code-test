@@ -193,8 +193,12 @@ export function saveDraft(id: string, draft: SurveyContent): Survey | undefined 
   }));
 }
 
-/** Blank option rows are typing debris — they stay in the draft, never in the snapshot. */
-function stripBlankOptions(content: SurveyContent): SurveyContent {
+/**
+ * Blank option rows are typing debris — they stay in the draft, never in the
+ * snapshot. Exported because comparing a draft to its snapshot has to compare
+ * like with like, or a stray blank row reads as an unpublished edit forever.
+ */
+export function stripBlankOptions(content: SurveyContent): SurveyContent {
   return {
     ...content,
     questions: content.questions.map((question) =>

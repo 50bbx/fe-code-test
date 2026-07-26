@@ -38,6 +38,12 @@ const setup = () => userEvent.setup();
 // The design puts the primary action in both the header and the sticky footer.
 const publishButton = () => screen.getAllByRole("button", { name: "Publish" })[0]!;
 
+// A successful first publish opens the share dialog on top of everything.
+async function publishAndDismissShare(user: ReturnType<typeof setup>) {
+  await user.click(publishButton());
+  await user.click(await screen.findByRole("button", { name: "Done" }));
+}
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -147,7 +153,7 @@ describe("autosave", () => {
     const user = setup();
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "Why?", required: false }] });
     render(<BuilderPage />);
-    await user.click(publishButton());
+    await publishAndDismissShare(user);
 
     await user.type(screen.getByLabelText("Survey title"), " v2");
     saved();
@@ -399,7 +405,7 @@ describe("undo and redo", () => {
     const user = setup();
     seedSurvey({ questions: [{ id: "q1", type: "text", text: "Live one", required: false }] });
     render(<BuilderPage />);
-    await user.click(publishButton());
+    await publishAndDismissShare(user);
 
     await user.click(screen.getByRole("button", { name: "Delete question" }));
     await user.click(screen.getByRole("button", { name: "Undo" }));
@@ -407,5 +413,179 @@ describe("undo and redo", () => {
 
     expect(getSurveyById("s1")?.published?.questions).toHaveLength(1);
     expect(getSurveyById("s1")?.draft.questions).toHaveLength(1);
+  });
+});
+
+describe("publish and update flow", () => {
+  const publishedSurvey = () => {
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Why?", required: false }] });
+    const survey = getSurveyById("s1")!;
+    const snapshot = structuredClone(survey.draft);
+    saveSurvey({
+      ...survey,
+      status: "published",
+      published: snapshot,
+      publishedAt: "2026-07-01T10:00:00.000Z",
+    });
+  };
+
+  it("opens the share dialog automatically after the first publish", async () => {
+    const user = setup();
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Why?", required: false }] });
+    render(<BuilderPage />);
+
+    await user.click(publishButton());
+
+    expect(await screen.findByText("Share this survey")).toBeInTheDocument();
+    expect(screen.getByText(/the link won't open on other devices/)).toBeInTheDocument();
+  });
+
+  it("shows Live with no chip while the draft matches the snapshot", () => {
+    publishedSurvey();
+    render(<BuilderPage />);
+
+    expect(screen.getByText("Live", { exact: true })).toBeInTheDocument();
+    expect(screen.queryByText(/unpublished edit/)).not.toBeInTheDocument();
+  });
+
+  it("counts unpublished edits once the draft diverges", async () => {
+    const user = setup();
+    publishedSurvey();
+    render(<BuilderPage />);
+
+    await user.type(screen.getByLabelText("Survey title"), " v2");
+
+    expect(screen.getByText("Live · 1 unpublished edit")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Update live version" })[0]).toBeInTheDocument();
+  });
+
+  it("clears the chip when the edit is undone", async () => {
+    const user = setup();
+    publishedSurvey();
+    render(<BuilderPage />);
+    await user.type(screen.getByLabelText("Survey title"), " v2");
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(screen.queryByText(/unpublished edit/)).not.toBeInTheDocument();
+    expect(screen.getByText("Live", { exact: true })).toBeInTheDocument();
+  });
+
+  it("lists the changes before updating the live version", async () => {
+    const user = setup();
+    publishedSurvey();
+    render(<BuilderPage />);
+    await user.type(screen.getByLabelText("Survey title"), " v2");
+
+    await user.click(screen.getAllByRole("button", { name: "Update live version" })[0]!);
+
+    expect(await screen.findByText("Publish these changes?")).toBeInTheDocument();
+    expect(screen.getByText("Title changed")).toBeInTheDocument();
+    expect(getSurveyById("s1")?.published?.title).toBe("Team pulse");
+  });
+
+  it("keeps the live version untouched when the update is cancelled", async () => {
+    const user = setup();
+    publishedSurvey();
+    render(<BuilderPage />);
+    await user.type(screen.getByLabelText("Survey title"), " v2");
+    await user.click(screen.getAllByRole("button", { name: "Update live version" })[0]!);
+
+    await user.click(await screen.findByRole("button", { name: "Keep editing" }));
+
+    expect(getSurveyById("s1")?.published?.title).toBe("Team pulse");
+    expect(screen.getByText("Live · 1 unpublished edit")).toBeInTheDocument();
+  });
+
+  it("re-snapshots on confirm", async () => {
+    const user = setup();
+    publishedSurvey();
+    render(<BuilderPage />);
+    await user.type(screen.getByLabelText("Survey title"), " v2");
+    await user.click(screen.getAllByRole("button", { name: "Update live version" })[0]!);
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Update live version" }));
+
+    expect(getSurveyById("s1")?.published?.title).toBe("Team pulse v2");
+    expect(screen.getByText("Live", { exact: true })).toBeInTheDocument();
+  });
+
+  it("offers Share link, not Publish, once live and clean", () => {
+    publishedSurvey();
+    render(<BuilderPage />);
+
+    expect(screen.getAllByRole("button", { name: "Share link" })[0]).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publish" })).not.toBeInTheDocument();
+  });
+});
+
+describe("discard changes", () => {
+  const publishedSurvey = () => {
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Why?", required: false }] });
+    const survey = getSurveyById("s1")!;
+    saveSurvey({
+      ...survey,
+      status: "published",
+      published: structuredClone(survey.draft),
+      publishedAt: "2026-07-01T10:00:00.000Z",
+    });
+  };
+
+  it("is offered only while the draft differs", async () => {
+    const user = setup();
+    publishedSurvey();
+    render(<BuilderPage />);
+    expect(screen.queryByRole("button", { name: "Discard changes" })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Survey title"), " v2");
+
+    expect(screen.getByRole("button", { name: "Discard changes" })).toBeInTheDocument();
+  });
+
+  it("reverts the draft to the live version, and stays undoable", async () => {
+    const user = setup();
+    publishedSurvey();
+    render(<BuilderPage />);
+    await user.type(screen.getByLabelText("Survey title"), " v2");
+
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/1 unpublished edit will be lost/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/can't be undone/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Discard changes" }));
+
+    expect(screen.getByLabelText("Survey title")).toHaveValue("Team pulse");
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByLabelText("Survey title")).toHaveValue("Team pulse v2");
+  });
+});
+
+describe("touched-field error timing", () => {
+  it("does not mark a field that only became invalid after the attempt", async () => {
+    const user = setup();
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Fine", required: false }] });
+    render(<BuilderPage />);
+    await publishAndDismissShare(user);
+
+    await user.clear(screen.getByLabelText("Question 1 label"));
+
+    expect(screen.queryByText("This question needs a label.")).not.toBeInTheDocument();
+  });
+
+  it("marks it once the field is left", async () => {
+    const user = setup();
+    seedSurvey({
+      title: "",
+      questions: [{ id: "q1", type: "text", text: "Fine", required: false }],
+    });
+    render(<BuilderPage />);
+    await user.click(publishButton());
+
+    await user.clear(screen.getByLabelText("Question 1 label"));
+    await user.tab();
+
+    expect(screen.getByText("This question needs a label.")).toBeInTheDocument();
   });
 });

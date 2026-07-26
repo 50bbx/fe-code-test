@@ -22,16 +22,19 @@ import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { QuestionCard, seedOptions, TYPE_OPTIONS } from "@/components/builder/question-card";
+import { DiscardDialog, UpdateDialog } from "@/components/builder/publish-dialogs";
 import { useBuilder } from "@/components/builder/use-builder";
 import { Segmented } from "@/components/segmented";
+import { ShareDialog } from "@/components/share-dialog";
 import { SiteHeader } from "@/components/site-header";
 import { BuilderSkeleton } from "@/components/skeletons";
 import { NotFoundScreen } from "@/components/not-found-screen";
 import { SurveyForm } from "@/components/survey/survey-form";
 import { Button } from "@/components/ui/button";
 import { setBuilderActions } from "@/lib/builder-actions";
+import { changeList, unpublishedEditsLabel } from "@/lib/diff";
 import { pluralize, relativeTime } from "@/lib/format";
-import { generateShareableLink, publishSurvey } from "@/lib/survey";
+import { publishSurvey } from "@/lib/survey";
 import { issuesByQuestion, publishIssues, TITLE_ANCHOR } from "@/lib/validation";
 import type { DisplayMode, Question, QuestionType } from "@/types/survey";
 
@@ -55,7 +58,13 @@ function Builder() {
 
   const [mode, setMode] = useState<Mode>("edit");
   const [showErrors, setShowErrors] = useState(false);
+  /** Fields invalid at the last publish attempt, plus any blurred since. */
+  const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
   const [focusQuestionId, setFocusQuestionId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<"share" | "update" | "discard" | null>(null);
+
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const addRow = useRef<HTMLDivElement>(null);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -66,12 +75,24 @@ function Builder() {
   const draft = survey?.draft;
   const issues = draft ? publishIssues(draft) : [];
   const questionErrors = issuesByQuestion(issues);
-  const dirty = Boolean(
-    survey?.status === "published" && JSON.stringify(survey.published) !== JSON.stringify(draft),
-  );
+  const changes = survey ? changeList(survey) : [];
+  const dirty = changes.length > 0;
   const publishedAgo = survey?.publishedAt ? relativeTime(survey.publishedAt) : "";
   const primaryLabel =
     survey?.status === "draft" ? "Publish" : dirty ? "Update live version" : "Share link";
+
+  const errorFor = (anchorId: string, message: string | undefined) =>
+    showErrors && message && flagged.has(anchorId) ? message : undefined;
+
+  const markFlagged = (anchorId: string) =>
+    setFlagged((current) => (current.has(anchorId) ? current : new Set(current).add(anchorId)));
+
+  // A field only starts showing its error once it has been blurred, so nobody
+  // gets shouted at mid-keystroke.
+  const onFieldBlur = (anchorId: string) => {
+    endGroup();
+    if (showErrors) markFlagged(anchorId);
+  };
 
   const addQuestion = (type: QuestionType) => {
     if (!draft) return;
@@ -85,10 +106,7 @@ function Builder() {
   const updateQuestion = (updated: Question, group?: string) => {
     if (!draft) return;
     edit(
-      {
-        ...draft,
-        questions: draft.questions.map((q) => (q.id === updated.id ? updated : q)),
-      },
+      { ...draft, questions: draft.questions.map((q) => (q.id === updated.id ? updated : q)) },
       group,
     );
   };
@@ -127,63 +145,82 @@ function Builder() {
     if (draft) edit({ ...draft, displayMode });
   };
 
-  const discardChanges = () => {
+  const confirmDiscard = () => {
     if (!survey?.published) return;
     // Routed through edit() rather than the storage helper so ⌘Z can undo it.
     edit(structuredClone(survey.published));
+    setDialog(null);
     toast.success("Draft reverted to the live version");
   };
 
-  const copyShareLink = () => {
+  const snapshot = (message: string) => {
     if (!survey) return;
-    void navigator.clipboard.writeText(generateShareableLink(survey.id));
-    toast.success("Link copied to clipboard");
+    builder.flush();
+    const result = publishSurvey(survey.id);
+    if (result) builder.replaceSurvey(result);
+    setShowErrors(false);
+    setFlagged(new Set());
+    toast.success(message);
   };
 
-  // B3 layers the Update/Discard/Share dialogs and the change list on top.
   const handlePublish = () => {
     if (!survey) return;
+
     if (survey.status === "published" && !dirty) {
-      copyShareLink();
+      setDialog("share");
       return;
     }
+
     if (issues.length > 0) {
       setShowErrors(true);
+      setFlagged(new Set(issues.map((issue) => issue.anchorId)));
       setMode("edit");
       toast.error(issueLabel(issues.length));
       requestAnimationFrame(() => focusAnchor(issues[0]?.anchorId));
       return;
     }
-    builder.flush();
-    const published = publishSurvey(survey.id);
-    if (published) builder.replaceSurvey(published);
-    setShowErrors(false);
-    toast.success(
-      survey.status === "published"
-        ? "Live version updated"
-        : "Published — respondents see this version",
-    );
+
+    if (survey.status === "published") {
+      setDialog("update");
+      return;
+    }
+    snapshot("Published — respondents see this version");
+    setDialog("share");
+  };
+
+  const confirmUpdate = () => {
+    setDialog(null);
+    snapshot("Live version updated");
+  };
+
+  const switchMode = (next: Mode) => {
+    if (next === "preview") {
+      returnFocus.current = document.activeElement as HTMLElement | null;
+    }
+    setMode(next);
+    requestAnimationFrame(() => {
+      if (next === "preview") document.getElementById("preview-heading")?.focus();
+      else returnFocus.current?.focus();
+    });
   };
 
   // Keep the palette pointed at the live handlers without re-registering.
   const latest = useRef({
     handlePublish,
-    setMode,
+    switchMode,
     mode,
     addQuestion,
-    discardChanges,
-    copyShareLink,
+    setDialog,
     survey,
     dirty,
     primaryLabel,
   });
   latest.current = {
     handlePublish,
-    setMode,
+    switchMode,
     mode,
     addQuestion,
-    discardChanges,
-    copyShareLink,
+    setDialog,
     survey,
     dirty,
     primaryLabel,
@@ -193,13 +230,13 @@ function Builder() {
     setBuilderActions({
       publish: () => latest.current.handlePublish(),
       togglePreview: () =>
-        latest.current.setMode(latest.current.mode === "edit" ? "preview" : "edit"),
+        latest.current.switchMode(latest.current.mode === "edit" ? "preview" : "edit"),
       addQuestion: (type) => {
-        latest.current.setMode("edit");
+        latest.current.switchMode("edit");
         latest.current.addQuestion(type);
       },
-      discard: () => latest.current.discardChanges(),
-      copyShareLink: () => latest.current.copyShareLink(),
+      discard: () => latest.current.setDialog("discard"),
+      copyShareLink: () => latest.current.setDialog("share"),
       openResults: () => router.push(`/survey/${latest.current.survey?.id}/responses`),
       state: () => ({
         primaryLabel: latest.current.primaryLabel,
@@ -211,11 +248,13 @@ function Builder() {
     return () => setBuilderActions(null);
   }, [router]);
 
-  // Builder shortcuts. B7 adds the respond-page keys and the focus rules.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey)) return;
-      if (document.querySelector("[role='dialog'],[role='alertdialog']")) return;
+      // Shortcuts stay out of the way while a dialog owns the screen. Match on
+      // the open state: Radix keeps a closing dialog mounted through its exit
+      // animation, and that must not swallow the next keystroke.
+      if (document.querySelector("[role='dialog'][data-state='open']")) return;
       const key = event.key.toLowerCase();
 
       if (key === "z") {
@@ -227,7 +266,11 @@ function Builder() {
         latest.current.handlePublish();
       } else if (key === "p") {
         event.preventDefault();
-        latest.current.setMode(latest.current.mode === "edit" ? "preview" : "edit");
+        latest.current.switchMode(latest.current.mode === "edit" ? "preview" : "edit");
+      } else if (key === "a" && event.shiftKey) {
+        event.preventDefault();
+        latest.current.switchMode("edit");
+        requestAnimationFrame(() => addRow.current?.querySelector("button")?.focus());
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -248,11 +291,7 @@ function Builder() {
   return (
     <>
       <SiteHeader crumb={draft.title || "Untitled survey"}>
-        {survey.status === "published" ? (
-          <span className="rounded-full bg-primary/20 px-3 py-1 text-xs text-primary">Live</span>
-        ) : (
-          <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">Draft</span>
-        )}
+        <StatusChip status={survey.status} changeCount={changes.length} />
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
           {builder.savedLabel}
@@ -284,7 +323,7 @@ function Builder() {
         <Segmented
           label="Builder mode"
           value={mode}
-          onChange={setMode}
+          onChange={switchMode}
           options={[
             { value: "edit", label: "Edit" },
             { value: "preview", label: "Preview" },
@@ -293,7 +332,7 @@ function Builder() {
         <Button variant="outline" asChild>
           <Link href={`/survey/${survey.id}/responses`}>Results</Link>
         </Button>
-        <Button onClick={handlePublish} title="Publish ⌘↩">
+        <Button onClick={handlePublish} title={`${primaryLabel} ⌘↩`}>
           {primaryLabel}
         </Button>
       </SiteHeader>
@@ -306,7 +345,7 @@ function Builder() {
                 id={TITLE_ANCHOR}
                 value={draft.title}
                 onChange={(event) => edit({ ...draft, title: event.target.value }, "title")}
-                onBlur={endGroup}
+                onBlur={() => onFieldBlur(TITLE_ANCHOR)}
                 placeholder="Untitled survey"
                 aria-label="Survey title"
                 className="w-full border-b border-transparent bg-transparent py-2 font-heading text-[clamp(26px,3.6vw,36px)] tracking-tight outline-hidden hover:border-border focus:border-primary"
@@ -322,7 +361,7 @@ function Builder() {
                 aria-label="Survey description"
                 className="w-full resize-none border-b border-transparent bg-transparent py-2 text-[15px] leading-relaxed text-muted-foreground outline-hidden hover:border-border focus:border-primary"
               />
-              {showErrors && !draft.title.trim() && (
+              {errorFor(TITLE_ANCHOR, draft.title.trim() ? undefined : "missing") && (
                 <p className="mt-2 text-xs text-primary">
                   Give the survey a title before publishing.
                 </p>
@@ -362,9 +401,9 @@ function Builder() {
                       focusOnMount={
                         question.id === focusQuestionId && index === draft.questions.length - 1
                       }
-                      error={showErrors ? questionErrors.get(question.id) : undefined}
+                      error={errorFor(`question-${question.id}`, questionErrors.get(question.id))}
                       onChange={updateQuestion}
-                      onEndGroup={endGroup}
+                      onEndGroup={() => onFieldBlur(`question-${question.id}`)}
                       onDuplicate={() => duplicateQuestion(question)}
                       onDelete={() => deleteQuestion(question)}
                     />
@@ -387,7 +426,7 @@ function Builder() {
               <div className="mb-3 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
                 Add a question
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div ref={addRow} className="flex flex-wrap gap-2">
                 {TYPE_OPTIONS.map((option) => (
                   <Button
                     key={option.value}
@@ -414,7 +453,7 @@ function Builder() {
               <Button
                 variant="ghost"
                 className="h-8 px-2 text-primary"
-                onClick={() => setMode("edit")}
+                onClick={() => switchMode("edit")}
               >
                 Back to editing
               </Button>
@@ -422,6 +461,7 @@ function Builder() {
             <SurveyForm
               content={draft}
               preview
+              headingId="preview-heading"
               submitHint={
                 dirty
                   ? `This is your draft. Respondents still see the version published ${publishedAgo}.`
@@ -443,11 +483,15 @@ function Builder() {
             </span>
           )}
           {dirty && (
-            <Button variant="ghost" className="text-primary" onClick={discardChanges}>
+            <Button variant="ghost" className="text-primary" onClick={() => setDialog("discard")}>
               Discard changes
             </Button>
           )}
-          <Button variant="outline" onClick={() => setMode(mode === "edit" ? "preview" : "edit")}>
+          <Button
+            variant="outline"
+            onClick={() => switchMode(mode === "edit" ? "preview" : "edit")}
+            title="Toggle preview ⌘P"
+          >
             {mode === "edit" ? "Preview" : "Back to editing"}
           </Button>
           <Button onClick={handlePublish} className={issues.length > 0 ? "opacity-55" : undefined}>
@@ -455,7 +499,43 @@ function Builder() {
           </Button>
         </div>
       </div>
+
+      <ShareDialog
+        surveyId={survey.id}
+        open={dialog === "share"}
+        onOpenChange={(open) => setDialog(open ? "share" : null)}
+      />
+      <UpdateDialog
+        open={dialog === "update"}
+        onOpenChange={(open) => setDialog(open ? "update" : null)}
+        changes={changes}
+        onConfirm={confirmUpdate}
+      />
+      <DiscardDialog
+        open={dialog === "discard"}
+        onOpenChange={(open) => setDialog(open ? "discard" : null)}
+        publishedAgo={publishedAgo}
+        changeCount={changes.length}
+        onConfirm={confirmDiscard}
+      />
     </>
+  );
+}
+
+function StatusChip({ status, changeCount }: { status: string; changeCount: number }) {
+  if (status !== "published") {
+    return (
+      <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">Draft</span>
+    );
+  }
+  if (changeCount === 0) {
+    return <span className="rounded-full bg-primary/20 px-3 py-1 text-xs text-primary">Live</span>;
+  }
+  return (
+    <span className="flex items-center gap-1.5 rounded-full bg-primary/14 px-3 py-1 text-xs text-primary">
+      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+      Live · {unpublishedEditsLabel(changeCount)}
+    </span>
   );
 }
 

@@ -122,3 +122,62 @@ test("builder-only palette actions are absent on the dashboard", async ({ page }
   await openPalette(page);
   await expect(page.getByText("Toggle Edit / Preview")).toBeVisible();
 });
+
+test("the invariant: edits stay in the draft until Update", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "Original question")])] });
+  await page.goto("/edit/draft-1");
+
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Question 1 label").fill("Reworded question");
+  await expect(page.getByText("Live · 1 unpublished edit")).toBeVisible();
+
+  // The respondent still sees the published snapshot.
+  await page.goto("/survey/draft-1");
+  await expect(page.getByText("Original question")).toBeVisible();
+  await expect(page.getByText("Reworded question")).toHaveCount(0);
+
+  await page.goto("/edit/draft-1");
+  await page.getByRole("button", { name: "Update live version" }).first().click();
+  await expect(page.getByText("Publish these changes?")).toBeVisible();
+  await expect(page.getByText("Edited “Reworded question”")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Update live version" }).click();
+  await expect(page.getByText("Live version updated")).toBeVisible();
+
+  await page.goto("/survey/draft-1");
+  await expect(page.getByText("Reworded question")).toBeVisible();
+});
+
+test("discard puts the draft back, and undo brings the edit back", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "Original question")])] });
+  await page.goto("/edit/draft-1");
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("button", { name: "Done" }).click();
+
+  await page.getByLabel("Question 1 label").fill("Scribbles");
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Discard changes" }).click();
+
+  await expect(page.getByLabel("Question 1 label")).toHaveValue("Original question");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.getByLabel("Question 1 label")).toHaveValue("Scribbles");
+});
+
+test("a draft offers no share dialog from the dashboard", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "First")])] });
+
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Share link" })).toHaveCount(0);
+
+  await page.goto("/edit/draft-1");
+  await page.getByRole("button", { name: "Publish" }).first().click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.waitForTimeout(2500);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Share link" }).click();
+  await expect(page.getByText("Share this survey")).toBeVisible();
+  await expect(page.getByLabel("Share link")).toHaveValue(/\/survey\/draft-1$/);
+});
