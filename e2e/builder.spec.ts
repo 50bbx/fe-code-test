@@ -142,7 +142,7 @@ test("the invariant: edits stay in the draft until Update", async ({ page }) => 
   await page.goto("/edit/draft-1");
   await page.getByRole("button", { name: "Update live version" }).first().click();
   await expect(page.getByText("Publish these changes?")).toBeVisible();
-  await expect(page.getByText("Edited “Reworded question”")).toBeVisible();
+  await expect(page.getByText("Edited question “Reworded question”")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Update live version" }).click();
   await expect(page.getByText("Live version updated")).toBeVisible();
 
@@ -192,4 +192,37 @@ test("the discard dialog reads as a sentence", async ({ page }) => {
   await page.getByRole("button", { name: "Discard changes" }).click();
 
   await expect(page.getByRole("dialog")).toContainText("1 unpublished edit will be lost.");
+});
+
+test("preview mode lives in the URL and survives a reload", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "First")])] });
+  await page.goto("/edit/draft-1");
+
+  await page.getByRole("tab", { name: "Preview" }).click();
+  await expect(page).toHaveURL(/\/edit\/draft-1\?mode=preview$/);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Submit (disabled in preview)" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Edit" }).click();
+  await expect(page).toHaveURL(/\/edit\/draft-1$/);
+});
+
+test("undo is unavailable while previewing", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "Original")])] });
+  await page.goto("/edit/draft-1");
+  await page.getByLabel("Question 1 label").fill("Edited");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+  await page.getByRole("tab", { name: "Preview" }).click();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.getByText("Edited")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Edit" }).click();
+  // Wait for the editor to actually be back before pressing: switching mode
+  // goes through the router, so the shortcut would otherwise outrun it.
+  await expect(page.getByLabel("Question 1 label")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(page.getByLabel("Question 1 label")).toHaveValue("Original");
 });

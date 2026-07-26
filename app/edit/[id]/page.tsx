@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CircleAlert, Eye, Redo2, Undo2 } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { QuestionCard, seedOptions, TYPE_OPTIONS } from "@/components/builder/question-card";
@@ -50,12 +50,18 @@ type Mode = "edit" | "preview";
 function Builder() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
 
   const builder = useBuilder(id);
   const { survey, edit, endGroup, undo, redo, canUndo, canRedo } = builder;
 
-  const [mode, setMode] = useState<Mode>("edit");
+  // The URL owns the mode, so a preview is reloadable and linkable. It stays a
+  // query param on this route rather than a nested one: a route change would
+  // remount the builder and throw away the in-memory undo history.
+  const mode: Mode = searchParams.get("mode") === "preview" ? "preview" : "edit";
+  const isEditing = mode === "edit";
+
   const [showErrors, setShowErrors] = useState(false);
   /** Fields invalid at the last publish attempt, plus any blurred since. */
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
@@ -162,6 +168,17 @@ function Builder() {
     toast.success(message);
   };
 
+  const switchMode = (next: Mode) => {
+    if (next === mode) return;
+    if (next === "preview") returnFocus.current = document.activeElement as HTMLElement | null;
+    const query = new URLSearchParams(searchParams);
+    if (next === "preview") query.set("mode", "preview");
+    else query.delete("mode");
+    // replace, not push: a view toggle is addressable state, not navigation —
+    // Back should leave the builder, not walk back through every toggle.
+    router.replace(`/edit/${id}${query.size > 0 ? `?${query}` : ""}`, { scroll: false });
+  };
+
   const handlePublish = () => {
     if (!survey) return;
 
@@ -173,7 +190,7 @@ function Builder() {
     if (issues.length > 0) {
       setShowErrors(true);
       setFlagged(new Set(issues.map((issue) => issue.anchorId)));
-      setMode("edit");
+      switchMode("edit");
       toast.error(issueLabel(issues.length));
       requestAnimationFrame(() => focusAnchor(issues[0]?.anchorId));
       return;
@@ -192,22 +209,21 @@ function Builder() {
     snapshot("Live version updated");
   };
 
-  const switchMode = (next: Mode) => {
-    if (next === "preview") {
-      returnFocus.current = document.activeElement as HTMLElement | null;
-    }
-    setMode(next);
-    requestAnimationFrame(() => {
-      if (next === "preview") document.getElementById("preview-heading")?.focus();
-      else returnFocus.current?.focus();
-    });
-  };
+  // The URL round-trip is async, so the focus handoff waits for the render.
+  const renderedMode = useRef(mode);
+  useEffect(() => {
+    if (renderedMode.current === mode) return;
+    renderedMode.current = mode;
+    if (mode === "preview") document.getElementById("preview-heading")?.focus();
+    else returnFocus.current?.focus();
+  }, [mode]);
 
   // Keep the palette pointed at the live handlers without re-registering.
   const latest = useRef({
     handlePublish,
     switchMode,
     mode,
+    isEditing,
     addQuestion,
     setDialog,
     survey,
@@ -218,6 +234,7 @@ function Builder() {
     handlePublish,
     switchMode,
     mode,
+    isEditing,
     addQuestion,
     setDialog,
     survey,
@@ -258,6 +275,9 @@ function Builder() {
 
       if (key === "z") {
         event.preventDefault();
+        // Undoing behind the preview would silently rewrite a draft you
+        // cannot see. History belongs to the editor.
+        if (!latest.current.isEditing) return;
         if (event.shiftKey) redo();
         else undo();
       } else if (key === "enter") {
@@ -302,7 +322,7 @@ function Builder() {
             className="h-9 w-9"
             title="Undo (⌘Z)"
             aria-label="Undo"
-            disabled={!canUndo}
+            disabled={!isEditing || !canUndo}
             onClick={undo}
           >
             <Undo2 className="h-3.5 w-3.5" />
@@ -313,7 +333,7 @@ function Builder() {
             className="h-9 w-9"
             title="Redo (⇧⌘Z)"
             aria-label="Redo"
-            disabled={!canRedo}
+            disabled={!isEditing || !canRedo}
             onClick={redo}
           >
             <Redo2 className="h-3.5 w-3.5" />
@@ -334,7 +354,7 @@ function Builder() {
       </SiteHeader>
 
       <main className="mx-auto max-w-[820px] px-6 pt-10 pb-32 md:px-8">
-        {mode === "edit" ? (
+        {isEditing ? (
           <>
             <div className="mb-10">
               <input
@@ -485,10 +505,10 @@ function Builder() {
           )}
           <Button
             variant="outline"
-            onClick={() => switchMode(mode === "edit" ? "preview" : "edit")}
+            onClick={() => switchMode(isEditing ? "preview" : "edit")}
             title="Toggle preview ⌘P"
           >
-            {mode === "edit" ? "Preview" : "Back to editing"}
+            {isEditing ? "Preview" : "Back to editing"}
           </Button>
           <Button onClick={handlePublish} className={issues.length > 0 ? "opacity-55" : undefined}>
             {primaryLabel}

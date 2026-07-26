@@ -5,10 +5,38 @@ import BuilderPage from "./page";
 import { getSurveyById, saveSurvey } from "@/lib/survey";
 import type { Survey } from "@/types/survey";
 
-vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: "s1" }),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-}));
+// The builder reads its Edit/Preview mode from the URL, so the mocked router
+// has to actually round-trip and notify — a static stub would freeze the mode.
+const routerMock = vi.hoisted(() => {
+  let search = "";
+  const listeners = new Set<() => void>();
+  return {
+    replace(url: string) {
+      search = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+      for (const listener of listeners) listener();
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    read: () => search,
+    reset() {
+      search = "";
+    },
+  };
+});
+
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return {
+    useParams: () => ({ id: "s1" }),
+    useRouter: () => ({ push: vi.fn(), replace: routerMock.replace }),
+    useSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(routerMock.subscribe, routerMock.read, routerMock.read),
+      ),
+  };
+});
 
 function seedSurvey(overrides: Partial<Survey["draft"]> = {}) {
   const now = "2026-07-01T10:00:00.000Z";
@@ -46,6 +74,7 @@ async function publishAndDismissShare(user: ReturnType<typeof setup>) {
 
 beforeEach(() => {
   localStorage.clear();
+  routerMock.reset();
 });
 
 describe("adding questions", () => {
@@ -645,5 +674,71 @@ describe("duplicate options", () => {
     await user.click(publishButton());
 
     expect(getSurveyById("s1")?.status).toBe("published");
+  });
+});
+
+describe("preview mode is addressable and read-only for history", () => {
+  const seedWithHistory = async (user: ReturnType<typeof setup>) => {
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Original", required: false }] });
+    render(<BuilderPage />);
+    await user.clear(screen.getByLabelText("Question 1 label"));
+    await user.type(screen.getByLabelText("Question 1 label"), "Edited");
+  };
+
+  it("puts the mode in the URL and takes it back out", async () => {
+    const user = setup();
+    seedSurvey();
+    render(<BuilderPage />);
+
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+    expect(routerMock.read()).toBe("mode=preview");
+
+    await user.click(screen.getByRole("tab", { name: "Edit" }));
+    expect(routerMock.read()).toBe("");
+  });
+
+  it("opens straight into preview when the URL says so", () => {
+    routerMock.replace("/edit/s1?mode=preview");
+    seedSurvey({ questions: [{ id: "q1", type: "text", text: "Shown", required: false }] });
+    render(<BuilderPage />);
+
+    expect(
+      screen.getByRole("button", { name: "Submit (disabled in preview)" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Question 1 label")).not.toBeInTheDocument();
+  });
+
+  it("disables undo and redo in preview", async () => {
+    const user = setup();
+    await seedWithHistory(user);
+    expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+  });
+
+  it("ignores the undo shortcut in preview", async () => {
+    const user = setup();
+    await seedWithHistory(user);
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+
+    await user.keyboard("{Meta>}z{/Meta}");
+
+    expect(screen.getByText("Edited")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Edit" }));
+    expect(screen.getByLabelText("Question 1 label")).toHaveValue("Edited");
+  });
+
+  it("still undoes once back in the editor", async () => {
+    const user = setup();
+    await seedWithHistory(user);
+    await user.click(screen.getByRole("tab", { name: "Preview" }));
+    await user.click(screen.getByRole("tab", { name: "Edit" }));
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(screen.getByLabelText("Question 1 label")).toHaveValue("Original");
   });
 });
