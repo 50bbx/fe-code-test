@@ -240,3 +240,34 @@ test("undo is unavailable while previewing", async ({ page }) => {
     "Original",
   );
 });
+
+test("a long title truncates instead of pushing the actions off the row", async ({ page }) => {
+  const long =
+    "Annual employee engagement and workplace satisfaction survey for the whole organisation";
+  const base = surveyWith([question("a", "First")]);
+  await seed(page, { surveys: [{ ...base, draft: { ...base.draft, title: long } }] });
+  await page.goto("/edit/draft-1");
+
+  const crumb = page.getByText(long, { exact: true });
+  const publish = page.getByRole("button", { name: "Publish" }).first();
+
+  // Every header control stays on the first row alongside the logo.
+  const logoBox = (await page.getByRole("link", { name: "Quorum" }).boundingBox())!;
+  const publishBox = (await publish.boundingBox())!;
+  expect(Math.abs(publishBox.y - logoBox.y)).toBeLessThan(20);
+
+  // The crumb itself is clipped, and hovering reveals the whole thing.
+  expect(await crumb.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await crumb.hover();
+  await expect(page.getByRole("tooltip")).toContainText(long);
+});
+
+test("a title that fits offers no tooltip", async ({ page }) => {
+  await seed(page, { surveys: [surveyWith([question("a", "First")])] });
+  await page.goto("/edit/draft-1");
+
+  await page.getByText("Ordered survey", { exact: true }).hover();
+  await page.waitForTimeout(600);
+
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+});

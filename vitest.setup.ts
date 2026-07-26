@@ -2,8 +2,13 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
-// jsdom implements neither of these; both are layout-only, so a no-op is honest.
+// jsdom implements none of these; all are layout-only, so a no-op is honest.
 Element.prototype.scrollIntoView = vi.fn();
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 window.matchMedia ??= ((query: string) => ({
   matches: false,
   media: query,
