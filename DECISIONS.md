@@ -121,12 +121,93 @@ which is the maintained choice and brings a keyboard sensor with it).
 tests over the pure logic, integration tests over component behaviour, and
 end-to-end tests only for golden paths and for what jsdom physically cannot do —
 drag and drop, real navigation, and anything where the browser and the test
-renderer might disagree. Roughly 205 unit and integration tests and 32
-end-to-end tests.
+renderer might disagree. 205 unit and integration tests, and 32 end-to-end
+tests across six specs.
+
+The end-to-end suite was written entirely autonomously by the agent. I
+specified the golden paths in the plan and reviewed the result, but I neither
+wrote nor directed the specs. That independence paid for itself: it caught a
+rendering bug no unit test could see, where SWC drops the leading space of a
+multi-line JSX text chunk that follows an expression — so a confirmation dialog
+read "2 responseswill be removed" in the browser while the unit test asserting
+that exact sentence passed under esbuild.
 
 ---
 
-## 5. Where I departed from the plan and the design
+## 5. Acceptance criteria
+
+### The brief's three criteria — all met
+
+1. **Survey Builder.** All five question types the brief names, plus dropdown
+   and multi-select — seven in total. Custom labels throughout, and options can
+   be added or removed dynamically, by mouse or by keyboard.
+2. **Survey Viewer.** Every type is answerable, with the input each one
+   deserves. The brief asks for responses to be captured in state and logged to
+   the console; they are persisted instead and surfaced in a Results view, which
+   seemed the more useful reading of the intent.
+3. **Toggle between views.** An in-page Edit/Preview control in the builder.
+   Draft state survives switching in both directions, including keystrokes
+   autosave has not yet written, and the mode lives in the URL so a preview can
+   be reloaded or linked.
+
+### The plan's acceptance criteria — all met but one
+
+Every acceptance criterion in `UX-IMPROVEMENT-SPEC.md` is met, with one
+deliberate exception:
+
+- **F1 — "legacy localStorage records load without error and behave as
+  published surveys."** Not met, by choice. I removed migration support
+  entirely; see section 7. Records in the old shape are skipped with a warning
+  instead of converted, and the rest of the store still loads.
+
+Most criteria are asserted by a test. Three are not, and I would rather name
+them than imply coverage I do not have:
+
+- The theme persisting across tabs, and following a live change to the OS
+  setting. Both are `next-themes` behaviour, verified by hand.
+- The browser Back button not resubmitting a response. Structural rather than
+  tested: the thanks screen is client state and there is no form POST to repeat.
+- "At most the final ~2 seconds of typing is lost on a hard refresh." A property
+  of the heartbeat interval; the flush paths around it are tested.
+
+---
+
+## 6. Beyond the brief
+
+The brief asks for a builder, a viewer and a toggle. Everything below went on
+top, in roughly the order I judged it would matter to someone actually running a
+survey.
+
+**Authoring.** Draft/published versioning with an explicit publish and update,
+and a change list shown before anything goes live. Publish-time validation with
+inline, addressable errors and scroll-to-first-error. Heartbeat autosave.
+Undo/redo with history grouped the way a person edits rather than per keystroke.
+Drag-and-drop reordering that also works from the keyboard. Question
+duplication, a typed insertion row for all seven types, Enter and Backspace flow
+through options, and a ⌘K command palette.
+
+**Respondents.** Two pacing modes — every question on one page, or one at a time
+with a progress bar and per-step gating. Honest dead-ends for links that cannot
+work. A thanks screen instead of a redirect into the author's dashboard. An
+author-peek mode, so the author can walk the live link without being mistaken
+for a respondent.
+
+**Reading the results.** A Results view with per-question aggregation, a rating
+average and distribution, an individual-response table, and a detail dialog that
+walks between respondents. CSV export — the only item the plan itself marked as
+a stretch goal. A dashboard with search, filter, sort, per-survey counts, an
+unpublished-edits indicator, and a delete that states its cascade before doing
+it.
+
+**Craft.** Light and dark themes following the system by default. Loading
+skeletons, not-found pages and error boundaries on every route. Accessibility
+where it is cheap to get right — native radios behind the star rating,
+keyboard-operable drag and drop, focus moved deliberately on every mode and step
+change. Plus the test suite and toolchain described above.
+
+---
+
+## 7. Where I departed from the plan and the design
 
 The design bundle and the spec were inputs, not authorities. Each departure was
 a judgement call:
@@ -155,14 +236,10 @@ a judgement call:
 
 ---
 
-## 6. Trade-offs I accepted
+## 8. Trade-offs I accepted
 
-- **localStorage is the whole backend.** This was given, and I did not work
-  around it. It bounds everything: no cross-device sharing, no concurrent
-  editing, no server-side rendering of survey content, no auth.
-- **Undo history is in memory.** A reload keeps the autosaved draft but not the
-  history. Persisting it would mean serialising snapshots on every edit, for a
-  benefit few people would notice.
+- localStorage is the whole backend.
+- Undo history is in memory.
 - **Results reads whichever content it can find.** It prefers the published
   snapshot, since that is what respondents actually answered, and falls back to
   the draft for a survey that was never published. Answers whose question has
@@ -171,6 +248,11 @@ a judgement call:
 - **No pagination or virtualisation anywhere.** At a few hundred surveys or
   responses this is fine, and the constraint that makes it fine — one browser's
   storage — is the same one that caps the scale.
+- **No Storybook.** It would have been the right home for the question types,
+  the segmented control and the empty states, and it would have made the visual
+  review loop far tighter than screenshotting whole pages. It lost to feature
+  work on time. Once integration tests covered those components' behaviour, what
+  remained unclaimed was visual review alone, which I did by hand.
 - **The builder header is dense.** It carries a status chip, the save state,
   undo/redo, the mode toggle and the primary action. It fits on one row at
   common widths and wraps gracefully below that; a full redesign of that row was
@@ -178,7 +260,7 @@ a judgement call:
 
 ---
 
-## 7. If I had more time
+## 9. If I had more time
 
 - Persist undo history across reloads, and extend it to cover publishing.
 - Tighten the design fidelity of the builder header and the density scale.
