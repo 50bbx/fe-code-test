@@ -18,8 +18,8 @@ import { createDraftSurvey, getSurveys } from "@/lib/survey";
 import type { Survey } from "@/types/survey";
 
 /**
- * ⌘K from anywhere. Builder-only actions come from the registry the builder
- * populates while it is mounted, so they simply do not exist on other routes.
+ * ⌘K from anywhere. Builder-only actions come from the registry the builder populates while it is
+ * mounted, so they simply do not exist on other routes.
  */
 export function CommandPalette() {
   const router = useRouter();

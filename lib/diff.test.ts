@@ -13,7 +13,9 @@ function content(questions: Question[], extra: Partial<SurveyContent> = {}): Sur
   return { ...emptyContent(), title: "Live title", questions, ...extra };
 }
 
-/** A published survey whose draft starts identical to the snapshot. */
+/**
+ * A published survey whose draft starts identical to the snapshot.
+ */
 function published(questions: Question[], extra: Partial<SurveyContent> = {}): Survey {
   const snapshot = content(questions, extra);
   return {

@@ -6,8 +6,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * Author chrome: sticky, translucent, Quorum mark on the left, route actions on
- * the right. The respondent pages deliberately do not use it.
+ * Author chrome: sticky, translucent, Quorum mark on the left, route actions on the right. The
+ * respondent pages deliberately do not use it.
  */
 export function SiteHeader({ crumb, children }: { crumb?: string; children?: React.ReactNode }) {
   return (

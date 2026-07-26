@@ -1,16 +1,18 @@
 import { formatAnswer } from "@/lib/format";
 import { newestFirst } from "@/lib/results";
-import { answerFilled } from "@/lib/validation";
+import { isAnswered } from "@/lib/validation";
 import type { SurveyContent, SurveyResponse } from "@/types/survey";
 
-/** Quotes every field, doubling any quote inside — commas and newlines ride along safely. */
+/**
+ * Quotes every field, doubling any quote inside — commas and newlines ride along safely.
+ */
 function escape(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
 }
 
 /**
- * One header row, then one row per response newest first, in published question
- * order. Unanswered questions are blank rather than an em dash.
+ * One header row, then one row per response newest first, in published question order. Unanswered
+ * questions are blank rather than an em dash.
  */
 export function responsesToCsv(content: SurveyContent, responses: SurveyResponse[]): string {
   const ordered = newestFirst(responses);
@@ -21,7 +23,7 @@ export function responsesToCsv(content: SurveyContent, responses: SurveyResponse
     new Date(response.submittedAt).toISOString(),
     ...content.questions.map((question) => {
       const value = response.answers.find((a) => a.questionId === question.id)?.value;
-      return answerFilled(value) ? formatAnswer(question, value) : "";
+      return isAnswered(value) ? formatAnswer(question, value) : "";
     }),
   ]);
 
@@ -33,7 +35,9 @@ export function csvFilename(title: string): string {
   return `${slug.replace(/^-|-$/g, "") || "survey"}-responses.csv`;
 }
 
-/** Browser-only: hands the CSV to the user as a download. */
+/**
+ * Browser-only: hands the CSV to the user as a download.
+ */
 export function downloadCsv(filename: string, csv: string): void {
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");

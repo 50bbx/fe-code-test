@@ -1,9 +1,8 @@
 import type { QuestionType } from "@/types/survey";
 
 /**
- * A tiny registry so the globally-mounted command palette can reach the
- * builder's actions. The palette lives above the route in the layout, so a
- * React context cannot span the two.
+ * A tiny registry so the globally-mounted command palette can reach the builder's actions. The
+ * palette lives above the route in the layout, so a React context cannot span the two.
  */
 export interface BuilderActions {
   publish: () => void;
@@ -12,7 +11,9 @@ export interface BuilderActions {
   discard: () => void;
   copyShareLink: () => void;
   openResults: () => void;
-  /** Read at render time so the palette always sees current values. */
+  /**
+   * Read at render time so the palette always sees current values.
+   */
   state: () => { primaryLabel: string; canDiscard: boolean; canShare: boolean; surveyId: string };
 }
 

@@ -5,9 +5,8 @@ import type { Answer, AnswerMap, Question, SurveyContent } from "@/types/survey"
 /**
  * Publish-time validation. Autosave never runs this — only Publish/Update do.
  *
- * Blank option rows deliberately do not block: they are typing debris, stripped
- * from the published snapshot by `publishSurvey`. Only the count of *filled*
- * options matters here.
+ * Blank option rows deliberately do not block: they are typing debris, stripped from the published
+ * snapshot by `publishSurvey`. Only the count of _filled_ options matters here.
  */
 
 export const MESSAGES = {
@@ -15,7 +14,9 @@ export const MESSAGES = {
   noQuestions: "Add at least one question.",
   questionText: "Write the question respondents will see.",
   options: "Give respondents at least two options.",
-  /** Names the offender — "fix the duplicate" is useless without knowing which. */
+  /**
+   * Names the offender — "fix the duplicate" is useless without knowing which.
+   */
   duplicateOption: (text: string) => `“${text}” is listed twice — give each option different text.`,
 } as const;
 
@@ -77,6 +78,9 @@ export const publishableContentSchema = z
     }
   });
 
+/**
+ * What a validation issue is about: the title, the question list, or one question.
+ */
 export type IssueTarget =
   | { kind: "title" }
   | { kind: "questions" }
@@ -84,7 +88,9 @@ export type IssueTarget =
 
 export interface ValidationIssue {
   target: IssueTarget;
-  /** DOM id of the field to scroll to and focus. */
+  /**
+   * DOM id of the field to scroll to and focus.
+   */
   anchorId: string;
   message: string;
 }
@@ -94,10 +100,10 @@ export const QUESTION_LIST_ANCHOR = "question-list";
 export const questionAnchor = (questionId: string) => `question-${questionId}`;
 
 /**
- * Every issue blocking publication, in document order so "scroll to the first
- * error" lands where the author expects.
+ * Every issue blocking publication, in document order so "scroll to the first error" lands where
+ * the author expects.
  */
-export function publishIssues(content: SurveyContent): ValidationIssue[] {
+export function validateSurvey(content: SurveyContent): ValidationIssue[] {
   const result = publishableContentSchema.safeParse(content);
   if (result.success) {
     return [];
@@ -148,8 +154,12 @@ function questionIssue(questionId: string, message: string): ValidationIssue {
   };
 }
 
-/** Issues keyed by question id, for rendering inline on the offending card. */
-export function issuesByQuestion(issues: ValidationIssue[]): Map<string, string> {
+/**
+ * A `questionId → message` lookup built from the question-targeted issues, so each question card
+ * can render its own error inline. Title/list issues are dropped — they have no question to key
+ * on.
+ */
+export function getErrorsByQuestionId(issues: ValidationIssue[]): Map<string, string> {
   const map = new Map<string, string>();
   for (const issue of issues) {
     if (issue.target.kind === "question") {
@@ -161,8 +171,10 @@ export function issuesByQuestion(issues: ValidationIssue[]): Map<string, string>
 
 // ------------------------------------------------------- respondent-side check
 
-/** Empty string, empty array and undefined all count as unanswered. */
-export function answerFilled(value: Answer["value"] | undefined): boolean {
+/**
+ * Whether the respondent gave an answer: empty string, empty array and undefined don't count.
+ */
+export function isAnswered(value: Answer["value"] | undefined): boolean {
   if (value === undefined || value === null || value === "") {
     return false;
   }
@@ -172,6 +184,12 @@ export function answerFilled(value: Answer["value"] | undefined): boolean {
   return true;
 }
 
-export function unansweredRequired(content: SurveyContent, answers: AnswerMap): Question[] {
-  return content.questions.filter((q) => q.required && !answerFilled(answers[q.id]));
+/**
+ * Required questions the respondent left blank — i.e. what blocks submission.
+ */
+export function getMissingRequiredQuestions(
+  content: SurveyContent,
+  answers: AnswerMap,
+): Question[] {
+  return content.questions.filter((q) => q.required && !isAnswered(answers[q.id]));
 }

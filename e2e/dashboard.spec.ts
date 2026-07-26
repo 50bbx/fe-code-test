@@ -35,7 +35,9 @@ const SURVEYS = [
   survey("c", "Onboarding", "published", "2026-07-01T10:00:00.000Z"),
 ];
 
-/** Auto-retrying: the list re-renders after each interaction. */
+/**
+ * Auto-retrying: the list re-renders after each interaction.
+ */
 const expectTitles = (page: import("@playwright/test").Page, expected: string[]) =>
   expect(page.getByRole("heading", { level: 3 })).toHaveText(expected);
 

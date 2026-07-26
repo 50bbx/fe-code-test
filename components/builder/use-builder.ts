@@ -6,34 +6,44 @@ import { getSurveyById, saveDraft } from "@/lib/survey";
 import type { Survey, SurveyContent } from "@/types/survey";
 
 /**
- * The builder's draft state: autosave (B2) and undo/redo (B8) in one place,
- * because both are views onto the same thing — the sequence of draft edits.
+ * The builder's draft state: autosave (B2) and undo/redo (B8) in one place, because both are views
+ * onto the same thing — the sequence of draft edits.
  */
 
 export const AUTOSAVE_MS = 2000;
-/** Consecutive edits to the same field collapse into one undo entry. */
+/**
+ * Consecutive edits to the same field collapse into one undo entry.
+ */
 export const GROUP_MS = 800;
 const HISTORY_CAP = 100;
 
 export interface Builder {
-  /** undefined = still reading storage, null = confirmed missing. */
+  /**
+   * Undefined = still reading storage, null = confirmed missing.
+   */
   survey: Survey | null | undefined;
   /**
-   * Applies a draft change. Pass `group` for text-ish edits so consecutive
-   * keystrokes in one field collapse into a single undo step; omit it for
-   * structural operations, which are always their own entry.
+   * Applies a draft change. Pass `group` for text-ish edits so consecutive keystrokes in one field
+   * collapse into a single undo step; omit it for structural operations, which are always their own
+   * entry.
    */
   edit: (next: SurveyContent, group?: string) => void;
-  /** Ends the current grouping run — call on blur. */
+  /**
+   * Ends the current grouping run — call on blur.
+   */
   endGroup: () => void;
-  /** Replaces the whole record after a lifecycle action (publish). Not undoable. */
+  /**
+   * Replaces the whole record after a lifecycle action (publish). Not undoable.
+   */
   replaceSurvey: (survey: Survey) => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
   savedLabel: string;
-  /** Persists any pending draft immediately. */
+  /**
+   * Persists any pending draft immediately.
+   */
   flush: () => void;
 }
 

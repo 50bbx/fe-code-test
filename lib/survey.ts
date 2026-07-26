@@ -3,8 +3,8 @@ import type { QuestionType, Survey, SurveyContent, SurveyResponse } from "@/type
 /**
  * The only module that touches localStorage. Everything else goes through here.
  *
- * The model's whole point: `draft` is what the author edits, `published` is the
- * snapshot respondents read. Only publishSurvey copies one to the other.
+ * The model's whole point: `draft` is what the author edits, `published` is the snapshot
+ * respondents read. Only publishSurvey copies one to the other.
  */
 
 export const STORAGE_KEY = "surveys";
@@ -20,7 +20,9 @@ export function emptyContent(): SurveyContent {
   return { title: "", description: "", displayMode: "single-page", questions: [] };
 }
 
-/** Content is plain JSON, so a round-trip is the whole clone. */
+/**
+ * Content is plain JSON, so a round-trip is the whole clone.
+ */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -31,8 +33,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** Reads a stored array, tolerating a corrupt or absent blob rather than throwing. */
-function readArray(key: string): unknown[] {
+/**
+ * Reads a stored array, tolerating a corrupt or absent blob rather than throwing.
+ */
+function readArrayFromLocalStorage(key: string): unknown[] {
   if (typeof window === "undefined") {
     return [];
   }
@@ -53,7 +57,7 @@ function readArray(key: string): unknown[] {
   }
 }
 
-function writeArray(key: string, value: unknown[]): void {
+function writeArrayToLocalStorage(key: string, value: unknown[]): void {
   if (typeof window === "undefined") {
     return;
   }
@@ -63,8 +67,8 @@ function writeArray(key: string, value: unknown[]): void {
 // --------------------------------------------------------------- normalizing
 
 /**
- * Anything that is not already in the current shape is unreadable — there is
- * no conversion from older records.
+ * Anything that is not already in the current shape is unreadable — there is no conversion from
+ * older records.
  */
 function normalizeSurvey(raw: unknown): Survey | null {
   if (!isRecord(raw) || typeof raw.id !== "string") {
@@ -76,6 +80,11 @@ function normalizeSurvey(raw: unknown): Survey | null {
   return raw as unknown as Survey;
 }
 
+/**
+ * The trust boundary for stored responses: `localStorage` only guarantees an array of `unknown`, so
+ * we reject records missing the fields the app relies on (returning `null` to skip, never crash)
+ * and coerce the salvageable rest.
+ */
 function normalizeResponse(raw: unknown): SurveyResponse | null {
   if (!isRecord(raw)) {
     return null;
@@ -99,9 +108,11 @@ function normalizeResponse(raw: unknown): SurveyResponse | null {
 
 // ------------------------------------------------------------------- surveys
 
-/** Reading never writes: a record we cannot read is skipped, never dropped. */
+/**
+ * Reading never writes: a record we cannot read is skipped, never dropped.
+ */
 export function getSurveys(): Survey[] {
-  return readArray(STORAGE_KEY)
+  return readArrayFromLocalStorage(STORAGE_KEY)
     .map((record) => {
       const survey = normalizeSurvey(record);
       if (!survey) {
@@ -124,10 +135,12 @@ export function saveSurvey(survey: Survey): void {
   } else {
     surveys.push(survey);
   }
-  writeArray(STORAGE_KEY, surveys);
+  writeArrayToLocalStorage(STORAGE_KEY, surveys);
 }
 
-/** Persists an empty draft and hands it back — the "New survey" entry point. */
+/**
+ * Persists an empty draft and hands it back — the "New survey" entry point.
+ */
 export function createDraftSurvey(): Survey {
   const now = new Date().toISOString();
   const survey: Survey = {
@@ -141,7 +154,9 @@ export function createDraftSurvey(): Survey {
   return survey;
 }
 
-/** Autosave's write: draft + updatedAt only, never the published snapshot. */
+/**
+ * Autosave's write: draft + updatedAt only, never the published snapshot.
+ */
 export function saveDraft(id: string, draft: SurveyContent): Survey | undefined {
   return updateSurvey(id, (survey) => ({
     ...survey,
@@ -151,9 +166,9 @@ export function saveDraft(id: string, draft: SurveyContent): Survey | undefined 
 }
 
 /**
- * Blank option rows are typing debris — they stay in the draft, never in the
- * snapshot. Exported because comparing a draft to its snapshot has to compare
- * like with like, or a stray blank row reads as an unpublished edit forever.
+ * Blank option rows are typing debris — they stay in the draft, never in the snapshot. Exported
+ * because comparing a draft to its snapshot has to compare like with like, or a stray blank row
+ * reads as an unpublished edit forever.
  */
 export function stripBlankOptions(content: SurveyContent): SurveyContent {
   return {
@@ -177,7 +192,9 @@ export function publishSurvey(id: string): Survey | undefined {
   }));
 }
 
-/** Throws the draft away and starts again from the live version. */
+/**
+ * Throws the draft away and starts again from the live version.
+ */
 export function discardDraftChanges(id: string): Survey | undefined {
   return updateSurvey(id, (survey) =>
     survey.published
@@ -186,13 +203,15 @@ export function discardDraftChanges(id: string): Survey | undefined {
   );
 }
 
-/** Cascades: a deleted survey takes its responses with it. */
+/**
+ * Cascades: a deleted survey takes its responses with it.
+ */
 export function deleteSurvey(id: string): void {
-  writeArray(
+  writeArrayToLocalStorage(
     STORAGE_KEY,
     getSurveys().filter((survey) => survey.id !== id),
   );
-  writeArray(
+  writeArrayToLocalStorage(
     RESPONSES_STORAGE_KEY,
     getAllResponses().filter((response) => response.surveyId !== id),
   );
@@ -207,7 +226,7 @@ function updateSurvey(id: string, change: (survey: Survey) => Survey): Survey | 
   }
   const updated = change(existing);
   surveys[index] = updated;
-  writeArray(STORAGE_KEY, surveys);
+  writeArrayToLocalStorage(STORAGE_KEY, surveys);
   return updated;
 }
 
@@ -218,7 +237,7 @@ export function generateShareableLink(id: string): string {
 // ----------------------------------------------------------------- responses
 
 export function getAllResponses(): SurveyResponse[] {
-  return readArray(RESPONSES_STORAGE_KEY)
+  return readArrayFromLocalStorage(RESPONSES_STORAGE_KEY)
     .map(normalizeResponse)
     .filter((response): response is SurveyResponse => response !== null);
 }
@@ -228,5 +247,5 @@ export function getSurveyResponses(surveyId: string): SurveyResponse[] {
 }
 
 export function saveSurveyResponse(response: SurveyResponse): void {
-  writeArray(RESPONSES_STORAGE_KEY, [...getAllResponses(), response]);
+  writeArrayToLocalStorage(RESPONSES_STORAGE_KEY, [...getAllResponses(), response]);
 }

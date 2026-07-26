@@ -1,5 +1,5 @@
 import { isChoiceType } from "@/lib/survey";
-import { answerFilled } from "@/lib/validation";
+import { isAnswered } from "@/lib/validation";
 import type { Answer, Question, QuestionType } from "@/types/survey";
 
 const TYPE_LABELS: Record<QuestionType, string> = {
@@ -22,7 +22,9 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** "just now" / "6 min ago" / "3h ago" / "2d ago" / "14 Mar". */
+/**
+ * "just now" / "6 min ago" / "3h ago" / "2d ago" / "14 Mar".
+ */
 export function relativeTime(iso: string, now: number = Date.now()): string {
   const elapsed = now - new Date(iso).getTime();
   if (elapsed < 2 * MINUTE) {
@@ -40,8 +42,10 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-/** Absolute submission stamp for the Individual table. */
-export function stamp(iso: string): string {
+/**
+ * Absolute submission date/time for the Individual table.
+ */
+export function formatSubmittedAt(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", {
     day: "numeric",
     month: "short",
@@ -58,17 +62,22 @@ export function formatDate(iso: string): string {
   });
 }
 
-/** Renders one answer for display: option ids resolved to text, ratings as "n / 5". */
+/**
+ * Renders one answer for display: option ids resolved to text, ratings as "n / 5".
+ */
 export function formatAnswer(question: Question, value: Answer["value"] | undefined): string {
-  if (!answerFilled(value)) {
+  if (!isAnswered(value)) {
     return "—";
   }
+
   if (question.type === "rating") {
     return `${String(value)} / 5`;
   }
+
   if (question.type === "date") {
     return formatDate(String(value));
   }
+
   if (isChoiceType(question.type)) {
     const ids = Array.isArray(value) ? value : [String(value)];
     const texts = (question.options ?? [])

@@ -11,7 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import { unpublishedEditsLabel } from "@/lib/diff";
 
-/** "Publish these changes?" — the change list is the whole point of the dialog. */
+/**
+ * "Publish these changes?" — the change list is the whole point of the dialog.
+ */
 export function UpdateDialog({
   open,
   onOpenChange,
@@ -58,8 +60,8 @@ export function UpdateDialog({
 }
 
 /**
- * Discard is a draft mutation, so ⌘Z brings it back — the design prototype's
- * "this can't be undone" would have been a lie.
+ * Discard is a draft mutation, so ⌘Z brings it back — the design prototype's "this can't be undone"
+ * would have been a lie.
  */
 export function DiscardDialog({
   open,

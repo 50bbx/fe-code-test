@@ -8,7 +8,7 @@ import { NotFoundScreen } from "@/components/not-found-screen";
 import { FormSkeleton } from "@/components/skeletons";
 import { SurveyForm } from "@/components/survey/survey-form";
 import { Button } from "@/components/ui/button";
-import { answerFilled } from "@/lib/validation";
+import { isAnswered } from "@/lib/validation";
 import { getSurveyById, saveSurveyResponse } from "@/lib/survey";
 import type { AnswerMap, Survey } from "@/types/survey";
 
@@ -60,7 +60,7 @@ function Respond() {
       id: crypto.randomUUID(),
       surveyId: survey.id,
       answers: Object.entries(answers)
-        .filter(([, value]) => answerFilled(value))
+        .filter(([, value]) => isAnswered(value))
         .map(([questionId, value]) => ({ questionId, value: value as never })),
       submittedAt: new Date().toISOString(),
     });

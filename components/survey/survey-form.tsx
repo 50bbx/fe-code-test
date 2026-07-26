@@ -8,15 +8,15 @@ import { QuestionField } from "@/components/survey/question-field";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { pluralize } from "@/lib/format";
-import { answerFilled, unansweredRequired } from "@/lib/validation";
+import { isAnswered, getMissingRequiredQuestions } from "@/lib/validation";
 import type { Answer, AnswerMap, SurveyContent } from "@/types/survey";
 
 /**
- * The respondent-facing form in both pacing modes. Used by the builder's
- * Preview and by the respond page, so the two can never drift apart.
+ * The respondent-facing form in both pacing modes. Used by the builder's Preview and by the respond
+ * page, so the two can never drift apart.
  *
- * Error timing is the point: nothing is marked until an attempt is made —
- * a submit in single-page mode, a Next in one-per-page mode.
+ * Error timing is the point: nothing is marked until an attempt is made — a submit in single-page
+ * mode, a Next in one-per-page mode.
  */
 export function SurveyForm({
   content,
@@ -28,9 +28,13 @@ export function SurveyForm({
 }: {
   content: SurveyContent;
   preview?: boolean;
-  /** Set so the builder can move focus here when switching to Preview. */
+  /**
+   * Set so the builder can move focus here when switching to Preview.
+   */
   headingId?: string;
-  /** Set when the author opened the live link from inside the app. */
+  /**
+   * Set when the author opened the live link from inside the app.
+   */
   authorPeek?: { exitHref: string };
   submitHint?: string;
   onSubmit?: (answers: AnswerMap) => void;
@@ -45,7 +49,7 @@ export function SurveyForm({
   const stepRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLFieldSetElement>(null);
 
-  const missing = unansweredRequired(content, answers);
+  const missing = getMissingRequiredQuestions(content, answers);
   const missingIds = new Set(missing.map((question) => question.id));
   const showSummary = !stepper && attempted && missing.length > 0;
 
@@ -81,7 +85,7 @@ export function SurveyForm({
   };
 
   const next = () => {
-    if (currentQuestion?.required && !answerFilled(answers[currentQuestion.id])) {
+    if (currentQuestion?.required && !isAnswered(answers[currentQuestion.id])) {
       setAttempted(true);
       toast.error("Answer this question to continue");
       return;
@@ -121,7 +125,7 @@ export function SurveyForm({
   }, [stepper]);
 
   const visible = stepper && currentQuestion ? [currentQuestion] : content.questions;
-  const answeredCount = content.questions.filter((q) => answerFilled(answers[q.id])).length;
+  const answeredCount = content.questions.filter((q) => isAnswered(answers[q.id])).length;
   const percent =
     total === 0 ? 0 : Math.round(((stepper ? step + 1 : answeredCount) / total) * 100);
   const showProgress = (!preview || stepper) && total > 0;

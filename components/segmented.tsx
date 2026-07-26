@@ -8,8 +8,8 @@ export interface SegmentedOption<T extends string> {
 }
 
 /**
- * The design's `.seg` control — used for Edit/Preview, respondent pacing,
- * dashboard filters and the Results tabs.
+ * The design's `.seg` control — used for Edit/Preview, respondent pacing, dashboard filters and the
+ * Results tabs.
  */
 export function Segmented<T extends string>({
   value,

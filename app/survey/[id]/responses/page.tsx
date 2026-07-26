@@ -39,6 +39,12 @@ export default function ResultsPage() {
   );
 }
 
+/**
+ * Which results view is currently active.
+ *
+ * - `"summary"`: aggregated stats across all responses.
+ * - `"individual"`: a single respondent's answers, navigated one at a time.
+ */
 type Tab = "summary" | "individual";
 
 function Results() {
@@ -52,6 +58,7 @@ function Results() {
   const [detailIndex, setDetailIndex] = useState<number | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
 
+  // Doing this because localStorage is not available on the server
   useEffect(() => {
     const loaded = id ? (getSurveyById(id) ?? null) : null;
     setSurvey(loaded);

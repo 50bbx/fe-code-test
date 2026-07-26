@@ -25,8 +25,8 @@ const rowClasses = (selected: boolean) =>
   );
 
 /**
- * One question as a respondent sees it. Shared by the builder's Preview and the
- * respond page, so the two can never drift apart.
+ * One question as a respondent sees it. Shared by the builder's Preview and the respond page, so
+ * the two can never drift apart.
  */
 export function QuestionField({
   question,

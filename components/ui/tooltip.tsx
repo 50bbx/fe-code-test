@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 const TooltipProvider = TooltipPrimitive.Provider;
 
 /**
- * Carries its own provider, so a tooltip works wherever it is rendered — no
- * ambient context to forget, and the components stay independently testable.
+ * Carries its own provider, so a tooltip works wherever it is rendered — no ambient context to
+ * forget, and the components stay independently testable.
  */
 const Tooltip = ({
   delayDuration = 300,

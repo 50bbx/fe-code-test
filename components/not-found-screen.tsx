@@ -14,8 +14,8 @@ const COPY = {
 } as const;
 
 /**
- * The one dead-end screen, in its two honest flavours: the id is unknown here,
- * or it exists but has never been published.
+ * The one dead-end screen, in its two honest flavours: the id is unknown here, or it exists but has
+ * never been published.
  */
 export function NotFoundScreen({
   variant = "missing",

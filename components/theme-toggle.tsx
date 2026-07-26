@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Binary light↔dark switch. Until it is clicked the theme follows the OS
- * (`defaultTheme: "system"`); the first click pins an explicit choice.
+ * Binary light↔dark switch. Until it is clicked the theme follows the OS (`defaultTheme:
+ * "system"`); the first click pins an explicit choice.
  */
 export function ThemeToggle({ className, subtle }: { className?: string; subtle?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();

@@ -1,7 +1,9 @@
 import { changeList } from "@/lib/diff";
 import type { Survey } from "@/types/survey";
 
-/** Search, filter and sort for the dashboard. Pure — the page just renders it. */
+/**
+ * Search, filter and sort for the dashboard. Pure — the page just renders it.
+ */
 
 export type SurveyFilter = "all" | "live" | "draft";
 export type SurveySort = "newest" | "oldest" | "title" | "responses";
@@ -46,7 +48,9 @@ function matchesFilter(survey: Survey, filter: SurveyFilter): boolean {
 const byUpdated = (a: Survey, b: Survey) =>
   new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
 
-/** Search and filter compose; sorting is applied last. */
+/**
+ * Search and filter compose; sorting is applied last.
+ */
 export function visibleSurveys(surveys: Survey[], view: DashboardView): Survey[] {
   const matching = surveys.filter(
     (survey) => matchesFilter(survey, view.filter) && matchesQuery(survey, view.query),
@@ -66,7 +70,9 @@ export function visibleSurveys(surveys: Survey[], view: DashboardView): Survey[]
   }
 }
 
-/** How many draft edits are waiting to go live on an already-published survey. */
+/**
+ * How many draft edits are waiting to go live on an already-published survey.
+ */
 export function unpublishedEditCount(survey: Survey): number {
   return changeList(survey).length;
 }

@@ -36,7 +36,9 @@ const HINTS: Partial<Record<QuestionType, { icon: typeof Star; text: string }>> 
 
 const blankOption = (): Option => ({ id: crypto.randomUUID(), text: "" });
 
-/** Choice types always start with at least two rows to fill in. */
+/**
+ * Choice types always start with at least two rows to fill in.
+ */
 export function seedOptions(type: QuestionType, existing?: Option[]): Option[] | undefined {
   if (!isChoiceType(type)) {
     return existing;
@@ -62,7 +64,9 @@ export function QuestionCard({
   index: number;
   error?: string | undefined;
   focusOnMount?: boolean;
-  /** `group` collapses consecutive keystrokes in one field into a single undo step. */
+  /**
+   * `group` collapses consecutive keystrokes in one field into a single undo step.
+   */
   onChange: (question: Question, group?: string) => void;
   onEndGroup: () => void;
   onDuplicate: () => void;

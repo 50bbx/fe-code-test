@@ -14,7 +14,9 @@ function surveyWith(questions: Question[]): Survey {
   return { ...base, draft: { ...base.draft, title: "Ordered survey", questions } };
 }
 
-/** Reads the persisted draft, after nudging autosave to flush. */
+/**
+ * Reads the persisted draft, after nudging autosave to flush.
+ */
 async function storedQuestions(page: Page): Promise<string[]> {
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   return page.evaluate(() => {

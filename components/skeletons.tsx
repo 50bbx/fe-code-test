@@ -1,8 +1,8 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * Shown only while the client is genuinely not ready — localStorage is
- * synchronous, so these cover hydration, not an artificial delay.
+ * Shown only while the client is genuinely not ready — localStorage is synchronous, so these cover
+ * hydration, not an artificial delay.
  */
 
 const CARD = "rounded-lg border bg-card p-6 shadow-xs";

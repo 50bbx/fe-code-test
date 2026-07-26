@@ -6,9 +6,8 @@ import { Toaster as Sonner } from "sonner";
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 /**
- * Sonner as it ships — default position, default shape, its own animations.
- * The only thing we do is point its theming variables at our tokens, which is
- * exactly what they are for.
+ * Sonner as it ships — default position, default shape, its own animations. The only thing we do is
+ * point its theming variables at our tokens, which is exactly what they are for.
  */
 const Toaster = (props: ToasterProps) => {
   const { resolvedTheme } = useTheme();

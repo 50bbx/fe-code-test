@@ -1,16 +1,22 @@
-import { formatAnswer, pluralize, stamp, typeLabel } from "@/lib/format";
+import { formatAnswer, formatSubmittedAt, pluralize, typeLabel } from "@/lib/format";
 import { isChoiceType } from "@/lib/survey";
-import { answerFilled } from "@/lib/validation";
+import { isAnswered } from "@/lib/validation";
 import type { Answer, Question, SurveyContent, SurveyResponse } from "@/types/survey";
 
-/** Aggregation behind the Results page. Pure functions — no storage, no React. */
+/**
+ * Aggregation behind the Results page. Pure functions — no storage, no React.
+ */
 
 export interface SummaryBar {
   label: string;
   count: number;
-  /** Share of the answers to this question. */
+  /**
+   * Share of the answers to this question.
+   */
   percent: number;
-  /** Bar width, scaled to the biggest bucket rather than to 100%. */
+  /**
+   * Bar width, scaled to the biggest bucket rather than to 100%.
+   */
   widthPercent: number;
   opacity: number;
 }
@@ -20,13 +26,19 @@ export interface QuestionSummary {
   meta: string;
   answeredCount: number;
   bars: SummaryBar[];
-  /** Rating questions only, e.g. "4.2". */
+  /**
+   * Rating questions only, e.g. "4.2".
+   */
   average?: string;
-  /** Text and date questions only. */
+  /**
+   * Text and date questions only.
+   */
   textAnswers?: string[];
 }
 
-/** Newest first — the order every Results view uses. */
+/**
+ * Newest first — the order every Results view uses.
+ */
 export function newestFirst(responses: SurveyResponse[]): SurveyResponse[] {
   return responses.toSorted(
     (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime(),
@@ -36,7 +48,7 @@ export function newestFirst(responses: SurveyResponse[]): SurveyResponse[] {
 function answersTo(question: Question, responses: SurveyResponse[]): Answer["value"][] {
   return responses
     .map((response) => response.answers.find((a) => a.questionId === question.id)?.value)
-    .filter((value): value is Answer["value"] => answerFilled(value));
+    .filter((value): value is Answer["value"] => isAnswered(value));
 }
 
 function toBars(counts: { label: string; count: number }[], total: number): SummaryBar[] {
@@ -109,13 +121,13 @@ function isComplete(content: SurveyContent, response: SurveyResponse): boolean {
   return content.questions
     .filter((question) => question.required)
     .every((question) =>
-      answerFilled(response.answers.find((a) => a.questionId === question.id)?.value),
+      isAnswered(response.answers.find((a) => a.questionId === question.id)?.value),
     );
 }
 
 function filledCount(content: SurveyContent, response: SurveyResponse): number {
   return content.questions.filter((question) =>
-    answerFilled(response.answers.find((a) => a.questionId === question.id)?.value),
+    isAnswered(response.answers.find((a) => a.questionId === question.id)?.value),
   ).length;
 }
 
@@ -130,7 +142,7 @@ export function individualRows(
     return {
       response,
       name: `Respondent ${ordered.length - index}`,
-      submitted: stamp(response.submittedAt),
+      submitted: formatSubmittedAt(response.submittedAt),
       completion: `${filled} of ${content.questions.length}${complete ? "" : " · required missing"}`,
       complete,
     };
@@ -179,8 +191,8 @@ export interface DetailRow {
 }
 
 /**
- * One row per question, plus a row for every answer whose question has been
- * deleted since publication — those stay visible rather than vanishing.
+ * One row per question, plus a row for every answer whose question has been deleted since
+ * publication — those stay visible rather than vanishing.
  */
 export function detailRows(content: SurveyContent, response: SurveyResponse): DetailRow[] {
   const rows: DetailRow[] = content.questions.map((question) => ({
@@ -206,7 +218,9 @@ export function detailRows(content: SurveyContent, response: SurveyResponse): De
   return rows;
 }
 
-/** Answers left by questions that no longer exist in the shown content. */
+/**
+ * Answers left by questions that no longer exist in the shown content.
+ */
 export function hasOrphanedAnswers(content: SurveyContent, response: SurveyResponse): boolean {
   return response.answers.some(
     (answer) => !content.questions.some((question) => question.id === answer.questionId),

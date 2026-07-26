@@ -16,8 +16,8 @@ import { Input } from "@/components/ui/input";
 import { generateShareableLink } from "@/lib/survey";
 
 /**
- * The honest share dialog: the link is real and origin-based, and the copy says
- * plainly that it only opens in this browser. Nothing here claims cross-device.
+ * The honest share dialog: the link is real and origin-based, and the copy says plainly that it
+ * only opens in this browser. Nothing here claims cross-device.
  */
 export function ShareDialog({
   surveyId,

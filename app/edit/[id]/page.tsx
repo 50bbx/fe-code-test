@@ -34,7 +34,7 @@ import { setBuilderActions } from "@/lib/builder-actions";
 import { changeList, unpublishedEditsLabel } from "@/lib/diff";
 import { pluralize, relativeTime } from "@/lib/format";
 import { publishSurvey } from "@/lib/survey";
-import { issuesByQuestion, publishIssues, TITLE_ANCHOR } from "@/lib/validation";
+import { getErrorsByQuestionId, validateSurvey, TITLE_ANCHOR } from "@/lib/validation";
 import type { DisplayMode, Question, QuestionType } from "@/types/survey";
 
 export default function BuilderPage() {
@@ -63,7 +63,9 @@ function Builder() {
   const isEditing = mode === "edit";
 
   const [showErrors, setShowErrors] = useState(false);
-  /** Fields invalid at the last publish attempt, plus any blurred since. */
+  /**
+   * Fields invalid at the last publish attempt, plus any blurred since.
+   */
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
   const [focusQuestionId, setFocusQuestionId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"share" | "update" | "discard" | null>(null);
@@ -78,8 +80,8 @@ function Builder() {
   );
 
   const draft = survey?.draft;
-  const issues = draft ? publishIssues(draft) : [];
-  const questionErrors = issuesByQuestion(issues);
+  const issues = draft ? validateSurvey(draft) : [];
+  const questionErrors = getErrorsByQuestionId(issues);
   const changes = survey ? changeList(survey) : [];
   const dirty = changes.length > 0;
   const publishedAgo = survey?.publishedAt ? relativeTime(survey.publishedAt) : "";
