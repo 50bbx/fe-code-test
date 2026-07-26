@@ -42,9 +42,10 @@ export function Segmented<T extends string>({
             className={cn(
               "px-3.5 py-1.5 text-[13px] transition-colors",
               index > 0 && "border-l",
-              active
-                ? "bg-primary/15 text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]"
-                : "hover:bg-foreground/5",
+              // Tinted fill only. A 1px inset ring would be drawn square
+              // inside the container's rounded, clipped edge and read as a
+              // cut-off border on the first and last segments.
+              active ? "bg-primary/20 text-primary" : "hover:bg-foreground/5",
             )}
           >
             {option.label}
