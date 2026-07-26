@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getSurveyById, getSurveyResponses } from "@/lib/survey";
 import type { Answer, Survey, SurveyResponse } from "@/types/survey";
-import { ArrowLeft } from "lucide-react";
 import { notFound, useParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { SurveySkeleton } from "@/components/survey/survey-skeleton";
+import { SiteHeader } from "@/components/site-header";
 
 // The static shell prerenders; the params-dependent responses stream in.
 export default function SurveyResponsesPage() {
@@ -63,21 +63,19 @@ function SurveyResponses() {
   };
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center gap-4 mb-8">
-          <Button variant="outline" asChild>
-            <Link href="/">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold">{content.title} - Responses</h1>
-            <p className="text-muted-foreground">
-              {responses.length} total {responses.length === 1 ? "response" : "responses"}
-            </p>
-          </div>
+    <>
+      <SiteHeader crumb={content.title || "Untitled survey"}>
+        <Button variant="outline" asChild>
+          <Link href={`/edit/${survey.id}`}>Open the editor</Link>
+        </Button>
+      </SiteHeader>
+
+      <main className="mx-auto max-w-4xl px-6 py-10 md:px-8">
+        <div className="mb-8">
+          <h1 className="text-3xl font-medium">Results</h1>
+          <p className="mt-2 text-muted-foreground">
+            {responses.length} total {responses.length === 1 ? "response" : "responses"}
+          </p>
         </div>
 
         <div className="space-y-6">
@@ -115,7 +113,7 @@ function SurveyResponses() {
             ))
           )}
         </div>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }

@@ -9,6 +9,7 @@ import type { Question, Survey, SurveyContent } from "@/types/survey";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { SurveySkeleton } from "@/components/survey/survey-skeleton";
+import { SiteHeader } from "@/components/site-header";
 
 // The static shell prerenders; the params-dependent editor streams in.
 export default function EditSurveyPage() {
@@ -76,10 +77,12 @@ function EditSurvey() {
   }
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">Edit Test</h1>
+    <>
+      <SiteHeader crumb={survey.draft.title || "Untitled survey"}>
+        <Button onClick={handleSave}>Save changes</Button>
+      </SiteHeader>
 
+      <main className="mx-auto max-w-3xl px-6 py-10 md:px-8">
         <div className="space-y-4 mb-8">
           <Input
             placeholder="Survey Title"
@@ -104,13 +107,10 @@ function EditSurvey() {
           ))}
         </div>
 
-        <div className="flex gap-4">
-          <Button onClick={addQuestion} variant="outline">
-            Add Question
-          </Button>
-          <Button onClick={handleSave}>Save Changes</Button>
-        </div>
-      </div>
-    </div>
+        <Button onClick={addQuestion} variant="outline">
+          Add question
+        </Button>
+      </main>
+    </>
   );
 }
