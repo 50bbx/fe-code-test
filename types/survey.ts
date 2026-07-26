@@ -58,3 +58,6 @@ export interface SurveyResponse {
   answers: Answer[];
   submittedAt: string;
 }
+
+/** In-flight answers on the respond/preview form, keyed by question id. */
+export type AnswerMap = Record<string, Answer["value"] | undefined>;

@@ -1,126 +1,97 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { QuestionDisplay } from "@/components/survey/question-display";
-import { generateShareableLink, getSurveyById, saveSurveyResponse } from "@/lib/survey";
-import type { Survey } from "@/types/survey";
-import { Share2 } from "lucide-react";
-import { notFound, useParams, useRouter } from "next/navigation";
+import { Check } from "lucide-react";
+import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { toast } from "sonner";
-import { SurveySkeleton } from "@/components/survey/survey-skeleton";
+import { NotFoundScreen } from "@/components/not-found-screen";
+import { FormSkeleton } from "@/components/skeletons";
+import { SurveyForm } from "@/components/survey/survey-form";
+import { Button } from "@/components/ui/button";
+import { answerFilled } from "@/lib/validation";
+import { getSurveyById, saveSurveyResponse } from "@/lib/survey";
+import type { AnswerMap, Survey } from "@/types/survey";
 
-// The static shell prerenders; the params-dependent survey streams in.
-export default function SurveyPreviewPage() {
+// The share-link destination. Respondent-only: no author chrome anywhere here.
+export default function RespondPage() {
   return (
-    <Suspense fallback={<SurveySkeleton />}>
-      <SurveyPreview />
+    <Suspense fallback={<FormSkeleton />}>
+      <Respond />
     </Suspense>
   );
 }
 
-function SurveyPreview() {
+function Respond() {
   const params = useParams();
+  const id = typeof params.id === "string" ? params.id : "";
+
   // undefined = still reading localStorage, null = confirmed missing
   const [survey, setSurvey] = useState<Survey | null | undefined>();
-  const [answers, setAnswers] = useState<Record<string, any>>({});
-  const router = useRouter();
+  const [submitted, setSubmitted] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
   useEffect(() => {
-    if (params.id) {
-      setSurvey(getSurveyById(params.id as string) ?? null);
-    }
-  }, [params.id]);
+    setSurvey(id ? (getSurveyById(id) ?? null) : null);
+  }, [id]);
 
-  if (survey === undefined) {
-    return <SurveySkeleton />;
-  }
-
-  if (survey === null) {
-    notFound();
-  }
+  if (survey === undefined) return <FormSkeleton />;
+  if (survey === null) return <NotFoundScreen variant="missing" />;
 
   // The invariant: respondents only ever read the published snapshot.
   const content = survey.published;
-  if (!content) {
+  if (!content) return <NotFoundScreen variant="unpublished" />;
+
+  const handleSubmit = (answers: AnswerMap) => {
+    saveSurveyResponse({
+      id: crypto.randomUUID(),
+      surveyId: survey.id,
+      answers: Object.entries(answers)
+        .filter(([, value]) => answerFilled(value))
+        .map(([questionId, value]) => ({ questionId, value: value as never })),
+      submittedAt: new Date().toISOString(),
+    });
+    setSubmitted(true);
+  };
+
+  if (submitted) {
     return (
-      <div className="container mx-auto py-8">
-        <div className="max-w-3xl mx-auto">
-          <h1 className="text-3xl font-bold mb-2">This survey isn&apos;t accepting responses</h1>
-          <p className="text-muted-foreground">
-            The author hasn&apos;t published it yet, so there&apos;s nothing to answer here. Check
-            back once they share the link.
+      <main className="grid min-h-[78vh] place-items-center px-6 py-10">
+        <div className="flex max-w-[460px] flex-col items-center gap-4 text-center">
+          <div className="grid h-[54px] w-[54px] place-items-center rounded-full border border-primary text-primary shadow-[0_0_0_8px_var(--color-primary)]/8">
+            <Check className="h-6 w-6" strokeWidth={1.7} />
+          </div>
+          <h1 className="text-3xl font-medium">Thanks — that&apos;s in.</h1>
+          <p className="text-muted-foreground text-pretty">
+            Your answers were recorded for “{content.title}”. You can close this tab.
+          </p>
+          <Button
+            variant="outline"
+            className="mt-2"
+            onClick={() => {
+              setSubmitted(false);
+              setFormKey((key) => key + 1);
+            }}
+          >
+            Submit another response
+          </Button>
+          <p className="mt-6 text-[11px] tracking-[0.06em] text-muted-foreground/70 uppercase">
+            Powered by Quorum
           </p>
         </div>
-      </div>
+      </main>
     );
   }
 
-  const handleShare = () => {
-    const link = generateShareableLink(survey!.id);
-    navigator.clipboard.writeText(link);
-    toast.success("Link copied to clipboard!");
-  };
-
-  const handleSubmit = () => {
-    // Validate required questions
-    const unansweredRequired = content.questions
-      .filter((q) => q.required)
-      .filter((q) => !answers[q.id]);
-
-    if (unansweredRequired.length > 0) {
-      toast.error("Please answer all required questions");
-      return;
-    }
-
-    // Format answers for submission
-    const formattedAnswers = Object.entries(answers).map(([questionId, value]) => ({
-      questionId,
-      value,
-    }));
-
-    // Create and save response
-    const response = {
-      id: crypto.randomUUID(),
-      surveyId: survey.id,
-      answers: formattedAnswers,
-      submittedAt: new Date().toISOString(),
-    };
-
-    saveSurveyResponse(response);
-    toast.success("Survey submitted successfully!");
-    router.push("/");
-  };
-
   return (
-    <div className="container mx-auto py-8">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">{content.title}</h1>
-            <p className="text-muted-foreground">{content.description}</p>
-          </div>
-          <Button onClick={handleShare}>
-            <Share2 className="mr-2 h-4 w-4" />
-            Share
-          </Button>
-        </div>
-
-        <div className="space-y-6">
-          {content.questions.map((question) => (
-            <QuestionDisplay
-              key={question.id}
-              question={question}
-              value={answers[question.id]}
-              onChange={(value) => setAnswers({ ...answers, [question.id]: value })}
-            />
-          ))}
-        </div>
-
-        <div className="mt-8 flex justify-end">
-          <Button onClick={handleSubmit}>Submit Survey</Button>
-        </div>
-      </div>
-    </div>
+    <main className="mx-auto max-w-[720px] px-6 pb-24 md:px-8">
+      <SurveyForm
+        key={formKey}
+        content={content}
+        onSubmit={handleSubmit}
+        submitHint="You can submit once — answers cannot be edited afterwards."
+      />
+      <p className="mt-16 border-t pt-6 text-[11px] tracking-[0.06em] text-muted-foreground/70 uppercase">
+        Powered by Quorum
+      </p>
+    </main>
   );
 }

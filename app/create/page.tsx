@@ -3,7 +3,7 @@
 import { createDraftSurvey } from "@/lib/survey";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { SurveySkeleton } from "@/components/survey/survey-skeleton";
+import { BuilderSkeleton } from "@/components/skeletons";
 
 /**
  * There is no separate create form any more: a new survey is an empty draft
@@ -20,5 +20,5 @@ export default function CreateSurveyPage() {
     router.replace(`/edit/${createDraftSurvey().id}`);
   }, [router]);
 
-  return <SurveySkeleton />;
+  return <BuilderSkeleton />;
 }
