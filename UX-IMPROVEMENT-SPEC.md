@@ -310,7 +310,6 @@ A per-survey control in the builder, designed in v2: a segmented control under t
 
 - `Cmd/Ctrl+Enter` — Publish / Update (same handler and validation path as the B3 button).
 - `Cmd/Ctrl+P` — toggle Build/Preview (preventDefault on the browser print default).
-- `Cmd/Ctrl+Shift+A` — add question (opens the B4 type menu).
 
 **Respond-page keys:**
 

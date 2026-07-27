@@ -11,7 +11,6 @@ export const SHORTCUTS = {
   togglePreview: ["mod", "p"],
   undo: ["mod", "z"],
   redo: ["mod", "shift", "z"],
-  addQuestion: ["mod", "shift", "a"],
   commandPalette: ["mod", "k"],
 } as const satisfies Record<string, readonly string[]>;
 

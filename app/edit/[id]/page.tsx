@@ -72,7 +72,6 @@ function Builder() {
   const [dialog, setDialog] = useState<"share" | "update" | "discard" | null>(null);
 
   const returnFocus = useRef<HTMLElement | null>(null);
-  const addRow = useRef<HTMLDivElement>(null);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -339,10 +338,6 @@ function Builder() {
       } else if (key === "p") {
         event.preventDefault();
         latest.current.switchMode(latest.current.mode === "edit" ? "preview" : "edit");
-      } else if (key === "a" && event.shiftKey) {
-        event.preventDefault();
-        latest.current.switchMode("edit");
-        requestAnimationFrame(() => addRow.current?.querySelector("button")?.focus());
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -514,10 +509,8 @@ function Builder() {
             <div className="mt-10">
               <div className="mb-3 flex items-center gap-3 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
                 Add a question
-                {/* No single button owns this one — it focuses the row. */}
-                <Shortcut keys={SHORTCUTS.addQuestion} className="normal-case" />
               </div>
-              <div ref={addRow} className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 {TYPE_OPTIONS.map((option) => (
                   <Button
                     key={option.value}
