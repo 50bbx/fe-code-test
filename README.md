@@ -5,6 +5,7 @@
 At **Archetype**, delivering intuitive, user-friendly software is essential to our mission. The **Survey Builder and Viewer** project is a way to look into how you think about creating seamless, user-centered experiences that simplify complex tasks like survey creation.
 
 This project matters because:
+
 1. **User Experience**: We prioritize UX to ensure users can easily interact with the product.
 2. **Flexibility**: A customizable survey tool allows users to tailor surveys for different needs, aligning with Archetype's scalable solutions.
 3. **Market Differentiation**: A beautiful, easy-to-use interface sets us apart in a competitive landscape.
@@ -57,13 +58,13 @@ The goal of this task is to build a **Survey Builder and Viewer** application. T
 It's up to you to determine the order of attack, what priority each feature takes, and how you want to approach solving the problem.
 
 1. **User Experience (UX):**
-The current UX is intentionally subpar—let's transform it into a delightful and intuitive experience that users will love.
-   
+   The current UX is intentionally subpar—let's transform it into a delightful and intuitive experience that users will love.
+
 2. **Error Handling and State Management:**
-There is no error handling for invalid inputs or empty states, and no feedback for loading states. Improving these will significantly enhance the UX. Add proper validation, empty state messaging, and loading indicators.
+   There is no error handling for invalid inputs or empty states, and no feedback for loading states. Improving these will significantly enhance the UX. Add proper validation, empty state messaging, and loading indicators.
 
 3. **Visual Design:**
-The app's design is currently very basic. Make it visually appealing, delightful to use, and engaging.
+   The app's design is currently very basic. Make it visually appealing, delightful to use, and engaging.
 
 4. **Communication**
-You _will not_ finish everything, pick and choose your battles carefully, and when you're done, explain what trade-offs you were forced to make and why.
+   You _will not_ finish everything, pick and choose your battles carefully, and when you're done, explain what trade-offs you were forced to make and why.

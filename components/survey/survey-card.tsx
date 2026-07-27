@@ -1,7 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,75 +12,141 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Survey } from "@/types/survey";
-import { Pencil, PlayCircle, Trash2, ListChecks } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { NavPending } from "@/components/nav-pending";
+import { ShareDialog } from "@/components/share-dialog";
+import { displayTitle, unpublishedEditCount } from "@/lib/dashboard";
+import { pluralize, relativeTime } from "@/lib/format";
+import type { Survey } from "@/types/survey";
 
-interface SurveyCardProps {
+export function SurveyCard({
+  survey,
+  responseCount,
+  onDelete,
+}: {
   survey: Survey;
+  responseCount: number;
   onDelete: (id: string) => void;
-}
+}) {
+  const [shareOpen, setShareOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
-export function SurveyCard({ survey, onDelete }: SurveyCardProps) {
-  const router = useRouter();
+  const isPublished = survey.status === "published";
+  const pending = unpublishedEditCount(survey);
+  const title = displayTitle(survey);
 
   return (
-    <Card className="p-6">
-      <h2 className="text-xl font-semibold mb-2">{survey.title}</h2>
-      <p className="text-muted-foreground mb-4">{survey.description}</p>
-      <div className="flex gap-2 flex-wrap">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => router.push(`/edit/${survey.id}`)}
-        >
-          <Pencil className="h-4 w-4 mr-2" />
-          Edit
-        </Button>
-        <Button
-          size="sm"
-          onClick={() => router.push(`/survey/${survey.id}`)}
-        >
-          <PlayCircle className="h-4 w-4 mr-2" />
-          Preview
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => router.push(`/survey/${survey.id}/responses`)}
-        >
-          <ListChecks className="h-4 w-4 mr-2" />
-          Responses
-        </Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm">
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete the
-                survey and all its data.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => onDelete(survey.id)}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+    <div className="flex flex-col gap-4 rounded-lg bg-card p-6 shadow-xs transition-shadow hover:shadow-md">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {isPublished ? (
+            <span className="rounded-full bg-primary/20 px-3 py-1 text-xs text-primary">Live</span>
+          ) : (
+            <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
+              Draft
+            </span>
+          )}
+          {pending > 0 && (
+            <span className="flex items-center gap-1.5 text-[11px] text-primary">
+              <span className="h-1 w-1 rounded-full bg-primary" />
+              {pluralize(pending, "unpublished edit")}
+            </span>
+          )}
+        </div>
+        <span className="text-[11px] whitespace-nowrap text-muted-foreground">
+          Edited {relativeTime(survey.updatedAt)}
+        </span>
       </div>
-    </Card>
+
+      {/* The card body is the way into the builder. */}
+      <Link href={`/edit/${survey.id}`} className="block outline-hidden focus-visible:underline">
+        <h3 className="mb-2 text-[19px] font-medium text-pretty">{title}</h3>
+        <p className="line-clamp-2 text-[13px] leading-normal text-muted-foreground">
+          {survey.draft.description || "No description yet."}
+        </p>
+      </Link>
+
+      <div className="flex items-baseline gap-6 pt-2">
+        <Figure value={responseCount} label="Responses" />
+        <Figure value={survey.draft.questions.length} label="Questions" />
+      </div>
+
+      {/* mt-auto pins the divider + actions to the card bottom so rows of
+          cards line up regardless of title length. */}
+      <div className="mt-auto h-px bg-linear-to-r from-transparent via-border to-transparent" />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" asChild>
+          <Link href={`/edit/${survey.id}`}>
+            Edit
+            <NavPending />
+          </Link>
+        </Button>
+        <Button variant="outline" size="sm" asChild>
+          <Link href={`/survey/${survey.id}/responses`}>
+            Results
+            <NavPending />
+          </Link>
+        </Button>
+        {/* A draft has no link worth sharing yet. */}
+        {isPublished && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary"
+            onClick={() => setShareOpen(true)}
+          >
+            Share link
+          </Button>
+        )}
+        <div className="flex-1" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 text-muted-foreground hover:text-destructive"
+          title="Delete survey"
+          aria-label={`Delete ${title}`}
+          onClick={() => setConfirmOpen(true)}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+
+      <ShareDialog surveyId={survey.id} open={shareOpen} onOpenChange={setShareOpen} />
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this survey?</AlertDialogTitle>
+            {/* One expression, not interleaved text: SWC drops the leading
+                space of a multi-line JSX text chunk after an expression. */}
+            <AlertDialogDescription>
+              {`“${title}” and ${pluralize(responseCount, "response")} will be removed. This can't be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => onDelete(survey.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete survey
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function Figure({ value, label }: { value: number; label: string }) {
+  return (
+    <div>
+      <div className="font-heading text-[22px] leading-none">{value}</div>
+      <div className="mt-[3px] text-[11px] tracking-[0.06em] text-muted-foreground uppercase">
+        {label}
+      </div>
+    </div>
   );
 }
