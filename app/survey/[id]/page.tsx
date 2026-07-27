@@ -111,7 +111,6 @@ function Respond() {
         key={formKey}
         content={content}
         onSubmit={handleSubmit}
-        submitHint="You can submit once — answers cannot be edited afterwards."
         {...(peeking && { authorPeek: { exitHref: `/survey/${survey.id}/responses` } })}
       />
       <p className="mt-16 border-t pt-6 text-[11px] tracking-[0.06em] text-muted-foreground/70 uppercase">
