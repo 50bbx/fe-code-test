@@ -276,6 +276,14 @@ change. Plus the test suite and toolchain described above.
 
 ## 9. If I had more time
 
+- Stop respondents re-submitting. Nothing today prevents a second response
+  from the same person — the thanks screen even offers it, which is useful for
+  demoing and wrong for a real survey
+- Anonymous vs identified surveys
+- Custom validation per field. Each question type has
+  constraints worth expressing: a date that cannot fall in the past or outside a
+  range, minimum and maximum length on text, a minimum number of selections on
+  checkboxes
 - Persist undo history across reloads, and extend it to cover publishing.
 - Tighten the design fidelity of the builder header and the density scale.
 - Response filtering and cross-tabs on the Results page.
@@ -286,7 +294,8 @@ change. Plus the test suite and toolchain described above.
 - Address edge cases:
   - Sonnet toast clashes with the undo redo and it is persisted with navigation
   - Error handling is there but could be better
-  - No error is actually displayed when trying to save a survey without any question
+  - No error is actually displayed when trying to save a survey without
+    any question
 - Add the ability to put a live survey back to draft
 - Improve and polish the mobile layout. App is usable, needs some love.
 - Improve the UI of actions on the SurveyCard
