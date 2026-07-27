@@ -40,9 +40,22 @@ import type { DisplayMode, Question, QuestionType } from "@/types/survey";
 
 export default function BuilderPage() {
   return (
-    <Suspense fallback={<BuilderSkeleton />}>
+    <Suspense fallback={<BuilderFallback />}>
       <Builder />
     </Suspense>
+  );
+}
+
+/**
+ * Mirrors loading.tsx, header included: the chrome must not blink out between the route-level
+ * fallback and the builder itself.
+ */
+function BuilderFallback() {
+  return (
+    <>
+      <SiteHeader />
+      <BuilderSkeleton />
+    </>
   );
 }
 
@@ -345,7 +358,7 @@ function Builder() {
   }, [undo, redo]);
 
   if (survey === undefined) {
-    return <BuilderSkeleton />;
+    return <BuilderFallback />;
   }
 
   if (survey === null || !draft) {

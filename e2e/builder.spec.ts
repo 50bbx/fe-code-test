@@ -253,6 +253,10 @@ test("a long title truncates instead of pushing the actions off the row", async 
   const crumb = page.getByText(long, { exact: true });
   const publish = page.getByRole("button", { name: "Publish" }).first();
 
+  // The route-level fallback renders its own header, which the builder's replaces. Wait for the
+  // real one before measuring, or the logo is measured on a node that is about to be discarded.
+  await expect(publish).toBeVisible();
+
   // Every header control stays on the first row alongside the logo.
   const logoBox = (await page.getByRole("link", { name: "Quorum" }).boundingBox())!;
   const publishBox = (await publish.boundingBox())!;
