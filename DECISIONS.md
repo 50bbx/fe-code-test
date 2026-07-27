@@ -7,6 +7,41 @@ I've given the app a name, Quorum.
 
 ---
 
+## TL;DR
+
+- **How I worked.** Three agents in parallel — a dependency upgrade (Next.js 16,
+  Tailwind 4, oxlint/oxfmt), a planning session that produced a task-decomposed
+  plan and a shared domain dictionary, and a design session. The plan and the
+  language live in `UX-IMPROVEMENT-SPEC.md` and `CONTEXT.md`, and everything was
+  built against them.
+- **What I optimised for**, in order: correctness of the core model, honesty
+  about what the product can actually do, then ergonomics, then polish.
+- **The central product decision.** A survey is a draft plus a published
+  snapshot. Authors edit the draft, respondents read the snapshot, so editing a
+  live survey changes nothing until an explicit Update. Validation runs only at
+  publish, autosave never nags, and undo groups changes the way a person edits.
+- **Honesty over illusion.** Surveys live in one browser's localStorage, so the
+  share dialog says so plainly and the dead-end pages distinguish "not on this
+  device" from "not accepting responses yet".
+- **Engineering.** `lib/survey.ts` is the only file touching localStorage; the
+  pure logic — validation, diffing, aggregation, CSV, filtering — sits outside
+  React and carries most of the tests. shadcn/Radix throughout, with three
+  deliberate hand-rolled exceptions. 205 unit and integration tests plus 32
+  end-to-end tests, the latter written autonomously by the agent, which caught a
+  JSX whitespace bug no unit test could see.
+- **Acceptance criteria: all met**, with one deliberate substitution — responses
+  are persisted and surfaced in a Results view with aggregation and CSV export
+  instead of being logged to the console.
+- **Beyond the brief.** Publish/update versioning with a change list, drag-and-drop
+  reordering, a ⌘K command palette, two respondent pacing modes, a Results view,
+  a searchable dashboard, light/dark themes, and route-level loading and error
+  states.
+- **Known trade-offs.** No backend, in-memory undo history, no pagination or
+  virtualisation, no Storybook, and a dense builder header. Mobile is usable but
+  unpolished.
+
+---
+
 ## 1. How I worked
 
 I started by running three agents in parallel, so that the slow, thinking-heavy
